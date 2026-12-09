@@ -1,0 +1,2324 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>暗影古堡 · SHADOW CASTLE（第一人称 · 恐怖潜行）</title>
+<style>
+  :root{ --accent:#c8a45c; --bg:#030307; }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  html,body{ width:100%; height:100%; background:var(--bg); color:#e8ecff;
+    font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif; overflow:hidden;
+    -webkit-tap-highlight-color:transparent; }
+  #app{ width:100%; height:100%; display:flex; align-items:center; justify-content:center; padding:10px; }
+  #wrap{ width:min(94vw, 820px); position:relative; }
+
+  /* HUD */
+  #hud{ display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center;
+    padding:8px 12px; margin-bottom:8px; border:1px solid #ffffff1a; border-radius:10px;
+    background:linear-gradient(180deg,#0d1224,#080b16); font-size:13px; letter-spacing:.5px; }
+  #hud .item{ display:flex; align-items:center; gap:6px; white-space:nowrap; }
+  #hud .lab{ color:#8a93b8; font-size:11px; text-transform:uppercase; }
+  #hud b{ color:#fff; font-variant-numeric:tabular-nums; }
+  #hpWrap{ display:flex; align-items:center; gap:6px; }
+  .hpbar{ width:96px; height:11px; border-radius:6px; background:#2a1018; overflow:hidden;
+    border:1px solid #ffffff26; position:relative; }
+  .hpbar > i{ display:block; height:100%; width:100%;
+    background:linear-gradient(90deg,#ff2b4d,#ff7a6b); transition:width .18s ease; }
+  #hpText{ color:#ff5a6a; font-size:16px; line-height:1; text-shadow:0 0 10px #ff2033; }
+  #hpLives{ color:#c8a45c; font-size:11px; }
+  .skill{ display:flex; align-items:center; gap:5px; }
+  .bar{ width:46px; height:7px; border-radius:6px; background:#ffffff14; overflow:hidden; }
+  .bar > i{ display:block; height:100%; width:0%; transition:width .08s linear; }
+  #hud .key{ font-size:10px; color:#cfd6ff; border:1px solid #ffffff30; border-radius:4px; padding:1px 5px; }
+  .grow{ flex:1; }
+  #soundBtn{ cursor:pointer; user-select:none; border:1px solid #ffffff2a; border-radius:6px; padding:3px 8px; color:#cfd6ff; }
+  #soundBtn:hover{ background:#ffffff12; }
+
+  /* Stage */
+  #stage{ position:relative; width:100%; aspect-ratio:8/5; border-radius:12px; overflow:hidden;
+    border:1px solid #ffffff1a; box-shadow:0 0 60px #000a, inset 0 0 40px #0008; }
+  canvas{ display:block; width:100%; height:100%; image-rendering:auto; }
+  #scan{ position:absolute; inset:0; pointer-events:none; opacity:.22;
+    background:repeating-linear-gradient(0deg,#0000 0px,#0000 2px,#000 3px,#000 4px); mix-blend-mode:multiply; }
+  #vig{ position:absolute; inset:0; pointer-events:none;
+    background:radial-gradient(ellipse at center,#0000 30%,#000b 68%,#001 100%); }
+  #danger{ position:absolute; inset:0; pointer-events:none; opacity:0; transition:opacity .12s;
+    box-shadow:inset 0 0 90px 20px #ff0033; }
+
+  /* Overlays */
+  .overlay{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center;
+    justify-content:center; text-align:center; gap:14px; padding:24px;
+    background:radial-gradient(ellipse at center,#0a0f22ee,#02030acc); backdrop-filter:blur(3px); }
+  .overlay.hidden{ display:none; }
+  .title{ font-size:clamp(28px,6vw,52px); font-weight:800; letter-spacing:4px;
+    color:#fff; text-shadow:0 0 18px var(--accent),0 0 40px var(--accent); }
+  .sub{ font-size:12px; letter-spacing:6px; color:var(--accent); text-transform:uppercase; }
+  .desc{ font-size:13px; line-height:1.9; color:#aeb6dd; max-width:560px; }
+  .btn{ cursor:pointer; user-select:none; border:1px solid var(--accent); color:#fff;
+    background:#ffffff08; padding:11px 28px; border-radius:8px; font-size:15px; letter-spacing:2px;
+    box-shadow:0 0 18px #ff3b3b33, inset 0 0 18px #ff3b3b18; transition:.15s; }
+  .btn:hover{ background:var(--accent); box-shadow:0 0 28px var(--accent); }
+  .keys{ font-size:12px; color:#8a93b8; line-height:2; }
+  .keys kbd{ background:#ffffff12; border:1px solid #ffffff2a; border-bottom-width:2px;
+    border-radius:5px; padding:1px 7px; color:#e8ecff; font-family:inherit; }
+  .big{ font-size:clamp(22px,5vw,40px); font-weight:800; letter-spacing:2px; }
+  .stat{ font-size:14px; color:#cfd6ff; }
+  .themeTag{ font-size:12px; letter-spacing:3px; color:var(--accent); }
+
+  /* Touch controls */
+  #touch{ display:none; position:absolute; inset:auto 0 0 0; padding:10px 14px 16px;
+    justify-content:space-between; align-items:flex-end; pointer-events:none; }
+  #touch .pad, #touch .acts{ display:grid; gap:8px; pointer-events:auto; }
+  #touch .pad{ grid-template-columns:repeat(3,52px); grid-template-rows:repeat(2,52px); }
+  #touch .acts{ grid-template-columns:52px; grid-template-rows:repeat(5,36px); }
+  #touch button{ width:100%; height:100%; border:1px solid #ffffff33; border-radius:12px;
+    background:#0b1024bb; color:#fff; font-size:15px; backdrop-filter:blur(4px); }
+  #touch button:active{ background:var(--accent); }
+  #touch .up{ grid-column:2; grid-row:1; } #touch .left{ grid-column:1; grid-row:2; }
+  #touch .down{ grid-column:2; grid-row:2; } #touch .right{ grid-column:3; grid-row:2; }
+  @media (hover:none) and (pointer:coarse){ #touch{ display:flex; } }
+</style>
+</head>
+<body>
+<div id="app"><div id="wrap">
+  <div id="hud">
+    <div class="item"><span class="lab">关卡</span><b id="hLevel">大堂</b></div>
+    <div class="item"><span class="lab">分数</span><b id="hScore">0</b></div>
+    <div class="item" id="hpWrap"><span class="lab">生命</span>
+      <div class="hpbar"><i id="hpFill"></i></div><span id="hpText">100</span></div>
+    <div class="item"><span class="lab">碎片</span><b id="hShard">—</b></div>
+    <div class="item" id="comboBox" style="display:none"><span class="lab">连击</span><b id="hCombo" style="color:#ffd166">×2</b></div>
+    <div class="grow"></div>
+    <div class="skill"><span class="key">W/S</span><span class="lab">前后</span><span class="key">A/D</span><span class="lab">平移</span><span class="key">SHIFT</span><span class="lab">快跑</span><span class="key">CTRL</span><span class="lab">潜行</span></div>
+    <div class="skill"><span class="lab" id="hPoseLab">姿态</span><b id="hPose" style="color:#9cf">行走</b><div class="bar"><i id="barNoise"></i></div></div>
+    <div class="skill"><span class="key">R</span><span class="lab">缓速</span><div class="bar"><i id="barSlow" style="background:#7ec8ff"></i></div></div>
+    <div class="skill"><span class="key">E</span><span class="lab" id="doorLab">互动</span></div>
+    <div class="skill"><span class="key">空格</span><span class="lab">跳跃</span></div>
+    <div id="soundBtn">🔊 音效</div>
+  </div>
+
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <div id="scan"></div><div id="vig"></div><div id="danger"></div>
+
+    <div id="ovTitle" class="overlay hidden">
+      <div class="sub">FIRST PERSON · A CASTLE OF SHADOWS</div>
+      <div class="title">暗影古堡</div>
+      <div class="desc">你从古堡地窖一间<b style="color:#d8b25a">上锁的密室</b>醒来，走到橡木门前按 <b style="color:#ffd166">E 开门</b>，踏入被烛火照不亮的石砌回廊。<br>
+        大堂里有<b style="color:#ff6b7a">三扇传送门</b>，目前仅第一关开放；每关收集<b style="color:#9ff">二十块灵魂碎片</b>开启出口。你有<b style="color:#fff">100 点生命</b>：陷阱<b style="color:#ff6b6b">毫无标记地藏在地面下</b>，走到两格半内就会弹出，踩中扣 <b style="color:#ff6b6b">25 点</b>；被怪物抓住直接扣 <b style="color:#ff6b6b">100 点</b>。血量耗尽后<b style="color:#e8c874">回到出生密室，本关重新开始</b>。<br>
+        古堡长廊两侧挂着<b style="color:#ffcf87">西式铁艺壁灯</b>，烛焰摇曳，照亮石砖却照不完黑暗；墙上还挂着<b style="color:#e8c874">怪物的肖像画框</b>，若正面凝视同一幅画<b style="color:#ff6b6b">超过三秒</b>，画中人就会睁眼发现你的位置并惊动所有怪物。<br>
+        按住 <b style="color:#ff8a8a">Shift 快跑</b>声响巨大，按住 <b style="color:#9ff">Ctrl 静步潜行</b>可避开听觉；<b style="color:#ffb3b3">呼吸声</b>与<b style="color:#ffb3b3">心跳</b>会告诉你它有多近；靠近<b style="color:#7dffb0">衣柜</b>按 <b style="color:#fff">E 藏身</b>，<b style="color:#fff">空格跳跃</b>可以从弹出的尖刺上方越过。</div>
+      <div class="keys"><b style="color:#cfd6ff">鼠标移动 = 转向（点画面锁定，ESC 解锁）</b><br>
+        <kbd>W/S</kbd> 前进后退　<kbd>A/D</kbd> 左右平移　<kbd>Shift</kbd> 快跑　<kbd>Ctrl</kbd> 潜行<br>
+        <kbd>E</kbd> 互动（开门 / 藏身 / 出柜）　<kbd>空格</kbd> 跳跃　<kbd>F</kbd> 手电筒　<kbd>R</kbd> 缓速　<kbd>P</kbd> 暂停</div>
+      <div class="btn" id="btnStart">进入古堡</div>
+    </div>
+
+    <div id="ovLevel" class="overlay hidden">
+      <div class="themeTag" id="lvTag">CHAPTER 1</div>
+      <div class="big" id="lvName">酒店 · 杀人猴</div>
+      <div class="desc" id="lvDesc"></div>
+      <div class="btn" id="btnNextLevel">开始</div>
+    </div>
+
+    <div id="ovPause" class="overlay hidden">
+      <div class="big">暂停</div>
+      <div class="btn" id="btnResume">继续</div>
+      <div class="keys">按 <kbd>P</kbd> 或 <kbd>ESC</kbd> 继续</div>
+    </div>
+
+    <div id="ovDead" class="overlay hidden">
+      <div class="big" style="color:#ff4d6d">你死了</div>
+      <div class="stat" id="deadStat"></div>
+      <div class="btn" id="btnRespawn">回到出生密室</div>
+      <div class="keys">生命耗尽 · 即将自动回到出生点，本关重新开始</div>
+    </div>
+
+    <div id="ovWin" class="overlay hidden">
+      <div class="sub">YOU ESCAPED</div>
+      <div class="big" style="color:#7dffb0">逃出生天</div>
+      <div class="desc" id="winStat"></div>
+      <div class="btn" id="btnRestart">回到大堂</div>
+    </div>
+
+    <div id="touch">
+      <div class="pad">
+        <button class="up" data-key="arrowup">▲</button>
+        <button class="left" data-key="arrowleft">◀</button>
+        <button class="down" data-key="arrowdown">▼</button>
+        <button class="right" data-key="arrowright">▶</button>
+      </div>
+      <div class="acts">
+        <button id="tRun">跑</button>
+        <button id="tSneak">潜</button>
+        <button id="tJump">跳</button>
+        <button id="tInteract">互</button>
+        <button id="tSlow">缓</button>
+      </div>
+    </div>
+  </div>
+</div></div>
+
+<script>
+"use strict";
+/* ============ 常量与状态 ============ */
+const MAZE_W = 29, MAZE_H = 29;   // 扩大后的迷宫（原 21×21）
+const MID_C = Math.floor(MAZE_W/2), MID_R = Math.floor(MAZE_H/2); // 中轴列/行
+const PORTAL_POS = { r:1, c:MID_C };
+const PLAYER_SPAWN = { c:MID_C, r:MAZE_H-3 };  // 出生房间中央
+const W = 800, H = 500;                  // 第一人称视口（宽屏）
+const FOV = 70*Math.PI/180;             // 70° 视野：更开阔的走廊观感
+const DIRVEC = { up:[-1,0], down:[1,0], left:[0,-1], right:[0,1] };
+const THEMES = [
+  { name:"地窖 · 血眼仆从",   tag:"CHAPTER 1 — THE DUNGEON",       color:"#ff3b3b", style:"monkey",
+    desc:"红眼仆从提着利刃在石砌回廊游荡。放慢脚步，别让它听见你。", count:2, wander:0.22 },
+  { name:"钟楼 · 幽影修女",   tag:"CHAPTER 2 — THE BELL TOWER",    color:"#b06bff", style:"agatha",
+    desc:"黑眼空洞的修女在钟楼阴影里徘徊。她几乎不出声，只有呼吸散在烛火间。", count:3, wander:0.16 },
+  { name:"长廊 · 黄金守望者", tag:"CHAPTER 3 — THE GOLDEN GALLERY", color:"#ffcc33", style:"watcher",
+    desc:"金色面具的守望者从不动眼。穿过挂满画像的长廊，别让它们听见你的鞋跟。", count:3, wander:0.12 }
+];
+
+const PLAYER_SPEED  = 5.0;   // 常规行走（格/秒）
+const RUN_SPEED     = 7.6;   // 按住 Shift 快跑
+const SNEAK_SPEED   = 2.3;   // 按住 Ctrl 静步潜行
+const MONSTER_SPEED = lv => 2.45 + lv*0.22; // 2.67 / 2.89 / 3.11 / 3.33，均慢于行走
+
+// 平衡参数集中管理
+const CONFIG = {
+  invulnStart:1200, invulnRespawn:1800, invulnHide:900,
+  shardStun:1200, shardCount:20,
+  shardScore:300, clearBonus:1000,
+  catchDist:0.55, footstepDist:11,
+  // 血条：100 满血，陷阱 -25，被怪物抓住 -100 直接死亡，耗尽回出生密室重开本关
+  hpMax:100, trapDamage:25, catchDamage:100,
+  trapInvuln:900, trapCooldown:5200, trapCount:lv=>4+lv*2,
+  // 尖刺陷阱：平时隐形，距陷阱 2.5 格即从地面弹出，靠近后弹出更快（rise 0..1）
+  trapNear:2.5, trapRiseSpeed:13, trapFallSpeed:3.4, trapSpriteScale:0.56,
+  // 姿态噪音：怪物听力半径 = hearRange * noise
+  noiseSneak:0.18, noiseWalk:0.62, noiseRun:1.25,
+  hearRange:5.2, seeRange:3.2, alertTime:2600,
+  // 音频
+  footstepStep:0.85, breathStep:1.55, breathDist:13,
+  fogFar:12, heartBase:1.15, heartFast:0.42,
+  // 连击：每关 20 片，窗口适当放宽
+  comboWindow:4200, comboStep:1, comboMaxMult:2,
+  // 技能
+  slowTime:3500, slowCooldown:15000, slowFactor:0.32,
+  // 躲藏
+  hideSpots:4, hideUseDist:0.9,
+  // 跳跃：最高约 0.77 格，刚好越过 0.62 格高的尖刺
+  jumpV:4.2, gravity:11.5, jumpView:52, jumpLift:68, jumpFx:320, landFx:360,
+  // 血红大堂：三扇传送门，初始仅第一关开放
+  lobbyPortalCount:3, lobbyPortalRow:7, lobbyPortalCols:[9,14,19],
+  // 西式壁灯：关卡每条长廊都有灯；大堂更稀疏，只留少量壁灯烘托血红氛围
+  lampSpacing:3, lobbyLampSpacing:8, lampRadius:3.2, lampFalloff:0.70, lampView:76,
+  // 壁灯为独立 3D 实体：紧贴墙面、有碰撞体积、以精灵渲染并参与 z-buffer 遮挡
+  lampOffset:0.56, lampCollider:0.11, lampScale:0.70, lampLift:0.26,
+  // 出生密室门口：血色诡光向外漫射，开门时骤然增强
+  doorGlowRadius:4.2, doorGlowFalloff:0.92, doorGlowView:150,
+  doorGlowClosed:0.42, doorGlowOpen:1,
+  // 墙上画框：内饰 + 注视超过 3 秒被发现
+  paintCount:lv=>7+lv*2, paintStare:3000, paintDist:5.5, paintAng:0.62,
+  paintAlertMul:1.8, paintCool:9000,
+  dustCount:70,
+  viewShard:225, viewPortal:256, viewMonster:324
+};
+
+const cv = document.getElementById("cv");
+cv.width = W; cv.height = H;
+const ctx = cv.getContext("2d");
+
+let grid, shards, portal, distField, hideSpots, traps, paintings, lamps, lampLight, doorLight;
+let explored;                          // 战争迷雾：记录已探索的格子
+const door = { r:MAZE_H-5, c:MID_C, open:false }; // 出生房间唯一的门（格子值 2 表示关闭）
+let player, monsters, spawnCells;
+let level = 1, score = 0, lives = 1, hp = 1;
+let scoreAtLevelStart = 0, deathTimer = 0;
+let inLobby = true, unlockedLevel = 1, lockedPortalMsgAt = 0;
+let lobbyPortals = [], sprLobbyPortals = [];
+let state = "lobby"; // lobby | level | playing | paused | dead | win
+let invulnUntil = 0, now = 0, lastT = 0;
+let slowReady = 0, slowUntil = 0;
+let combo = 0, comboUntil = 0, maxCombo = 0;
+let collected = 0, totalShards = 0;
+let soundOn = true, audio = null;
+let flashMsg = null, heartbeatT = 0, alertFlashT = 0;
+let flashlightOn = true;
+let dust = [];
+let hiding = false, hideSpot = null;      // 躲藏状态
+let pose = "walk", noise = 0;             // 当前姿态与噪音
+let dangerLevel = 0, dangerPulse = 0;     // 危险度与心跳脉动相位
+const keysDown = new Set();
+let mouseLocked = false;
+let mouseDX = 0;
+const MOUSE_SENS = 0.0026;
+let targetAng = 0;             // 平滑跟随的目标朝向（仅由鼠标驱动）
+let moveVel = 0;               // 前进速度（格/秒），带惯性
+let strafeVel = 0;             // 左右平移速度（格/秒），带惯性
+let jumpZ = 0, jumpVel = 0, onGround = true;  // 跳跃高度/垂直速度/是否落地
+let jumpFxAt = -9999, landFxAt = -9999;      // 起跳/落地特效起始时刻
+const TURN_SMOOTH = 18;        // 转向跟随速度，越大越跟手
+const ACCEL = 11, DECEL = 16;  // 起步加速 / 松键减速系数（帧率无关）
+
+function lockPointer(){
+  if(state!=="playing" && state!=="lobby") return;
+  if(cv.requestPointerLock){ try{ cv.requestPointerLock(); }catch(e){} }
+}
+function unlockPointer(){
+  if(document.pointerLockElement) { try{ document.exitPointerLock(); }catch(e){} }
+}
+
+let sprSmall, sprMon, sprMonStun, sprPortalOn, sprPortalOff, sprLocker, sprTrap, sprPainting, sprPaintingAwake, sprLamp;
+
+/* ============ 工具 ============ */
+function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+const key = (r,c)=>r+","+c;
+// 格子值：0 通路 / 1 墙 / 2 门（关闭时挡路，开启后为 0）
+function isWall(r,c){ return r<0||c<0||r>=MAZE_H||c>=MAZE_W||grid[r][c]!==0; }
+function clamp(v,a,b){ return v<a?a:v>b?b:v; }
+
+/* 战争迷雾：视线采样，判断两点间是否无墙遮挡（目标格自身若是墙，允许被"看见"） */
+const VIEW_R = 5; // 探索视距（格）
+function hasLOS(x0,y0,x1,y1){
+  const dx=x1-x0, dy=y1-y0, dist=Math.hypot(dx,dy);
+  if(dist<0.001) return true;
+  const tr=Math.floor(y1), tc=Math.floor(x1);
+  const steps=Math.ceil(dist*6);
+  for(let i=1;i<steps;i++){
+    const t=i/steps, cr=Math.floor(y0+dy*t), cc=Math.floor(x0+dx*t);
+    if(cr===tr && cc===tc) continue;          // 目标墙格本身不遮挡对自己的观察
+    if(isWall(cr,cc)) return false;
+  }
+  return true;
+}
+function markExplored(){
+  if(!explored) return;
+  const pr=Math.floor(player.y), pc=Math.floor(player.x);
+  for(let r=pr-VIEW_R;r<=pr+VIEW_R;r++) for(let c=pc-VIEW_R;c<=pc+VIEW_R;c++){
+    if(r<0||c<0||r>=MAZE_H||c>=MAZE_W) continue;
+    if((r-pr)*(r-pr)+(c-pc)*(c-pc)>VIEW_R*VIEW_R) continue;
+    if(explored[r][c]) continue;
+    if(hasLOS(player.x,player.y,c+0.5,r+0.5)) explored[r][c]=true;
+  }
+}
+function hexRgb(h){ const n=parseInt(h.slice(1),16); return { r:(n>>16)&255, g:(n>>8)&255, b:n&255 }; }
+function roundRect(c,x,y,w,h,r){ c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r);
+  c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
+
+/* ============ 迷宫生成（左右对称 + 环路） ============ */
+function generateMaze(seed){
+  const rng = mulberry32(seed);
+  const g = Array.from({length:MAZE_H},()=>Array(MAZE_W).fill(1));
+  const CW = MID_C/2, CH = (MAZE_H-1)/2;   // 半幅单元数，随迷宫尺寸推导
+  const vis = Array.from({length:CH},()=>Array(CW).fill(false));
+  const stack = [[0,0]]; vis[0][0] = true; g[1][1] = 0;
+  const dirs = [[0,-1],[0,1],[-1,0],[1,0]];
+  while(stack.length){
+    const [ci,ri] = stack[stack.length-1];
+    const opt = [];
+    for(const [dc,dr] of dirs){
+      const nci=ci+dc, nri=ri+dr;
+      if(nci>=0&&nci<CW&&nri>=0&&nri<CH&&!vis[nri][nci]) opt.push([nci,nri,dc,dr]);
+    }
+    if(opt.length){
+      const [nci,nri,dc,dr] = opt[Math.floor(rng()*opt.length)];
+      vis[nri][nci] = true;
+      g[1+2*nri][1+2*nci] = 0;
+      g[1+2*ri+dr][1+2*ci+dc] = 0;
+      stack.push([nci,nri]);
+    } else stack.pop();
+  }
+  for(let r=0;r<MAZE_H;r++) for(let c=0;c<MID_C;c++) g[r][MAZE_W-1-c] = g[r][c];
+  for(let r=1;r<MAZE_H-1;r+=2) g[r][MID_C] = 0;
+  for(let r=1;r<MAZE_H-1;r++) for(let c=1;c<MAZE_W-1;c++){
+    if(g[r][c]===1 && rng()<0.26){   // 更高的拆墙率：形成更宽的通道与小广场
+      const h = g[r][c-1]===0 && g[r][c+1]===0;
+      const v = g[r-1][c]===0 && g[r+1][c]===0;
+      if(h||v) g[r][c] = 0;
+    }
+  }
+  return g;
+}
+
+/* 出生房间：底部中央挖一块封闭房间，门是唯一出入口。门前连到迷宫主通道。 */
+function carveRoom(g){
+  const r0=MAZE_H-4, r1=MAZE_H-2, c0=MID_C-2, c1=MID_C+2; // 房间内部（通路），底部中央
+  for(let r=r0;r<=r1;r++) for(let c=c0;c<=c1;c++) g[r][c]=0;
+  // 房间四周砌墙
+  for(let c=c0-1;c<=c1+1;c++) g[r0-1][c]=1;   // 上墙（门所在行）
+  for(let c=c0-1;c<=c1+1;c++) g[r1+1][c]=1;   // 下墙
+  for(let r=r0-1;r<=r1+1;r++){ g[r][c0-1]=1; g[r][c1+1]=1; }
+  // 门：房间上方中央；门外一格强制打通并接入迷宫
+  door.r=r0-1; door.c=MID_C; door.open=false;
+  g[door.r][door.c]=2;                        // 关闭的门
+  g[door.r-1][door.c]=0;                      // 门外通道
+  // 确保门外通道确实连到迷宫：把 (door.r-2,door.c) 打通
+  if(door.r-2>=1) g[door.r-2][door.c]=0;
+  return g;
+}
+
+/* ============ BFS 距离场 ============ */
+function buildDist(tr,tc){
+  const d = Array.from({length:MAZE_H},()=>Array(MAZE_W).fill(9999));
+  if(isWall(tr,tc)) return d;
+  const q = [[tr,tc]]; d[tr][tc] = 0;
+  for(let i=0;i<q.length;i++){
+    const [r,c] = q[i];
+    for(const k in DIRVEC){
+      const [dr,dc] = DIRVEC[k], nr=r+dr, nc=c+dc;
+      if(!isWall(nr,nc) && d[nr][nc]===9999){ d[nr][nc]=d[r][c]+1; q.push([nr,nc]); }
+    }
+  }
+  return d;
+}
+
+/* ============ 连续移动实体 ============ */
+function makeEntity(x,y,speed,rad){
+  return { x, y, ang:0, speed, rad:rad||0.27, stunUntil:0, stepDist:0, target:null, lastCell:null };
+}
+function hitsWall(x,y,rad){
+  const c0=Math.floor(x-rad), c1=Math.floor(x+rad);
+  const r0=Math.floor(y-rad), r1=Math.floor(y+rad);
+  for(let r=r0;r<=r1;r++) for(let c=c0;c<=c1;c++){
+    if(!isWall(r,c)) continue;
+    const nx=clamp(x,c,c+1), ny=clamp(y,r,r+1);
+    if((x-nx)*(x-nx)+(y-ny)*(y-ny) < rad*rad) return true;
+  }
+  return false;
+}
+/* 壁灯实体碰撞：玩家不能穿过凸出墙面的灯座（怪物仍按网格寻路，避免卡死） */
+function hitsLamp(x,y,rad){
+  if(!lamps || !lamps.length) return false;
+  const rr=rad+CONFIG.lampCollider;
+  for(const l of lamps){
+    const dx=x-l.cx, dy=y-l.cy;
+    if(dx*dx+dy*dy<rr*rr) return true;
+  }
+  return false;
+}
+function tryMove(e,dx,dy,avoidLamps){
+  if(!hitsWall(e.x+dx,e.y,e.rad) && !(avoidLamps&&hitsLamp(e.x+dx,e.y,e.rad))) e.x += dx;
+  if(!hitsWall(e.x,e.y+dy,e.rad) && !(avoidLamps&&hitsLamp(e.x,e.y+dy,e.rad))) e.y += dy;
+}
+
+/* ============ 精灵图（离屏预渲染） ============ */
+function makeGlow(color, R){
+  const s=document.createElement("canvas"); s.width=s.height=64;
+  const x=s.getContext("2d");
+  x.shadowColor=color; x.shadowBlur=18; x.fillStyle=color;
+  x.beginPath(); x.arc(32,32,R,0,7); x.fill();
+  x.shadowBlur=0; x.fillStyle="rgba(255,255,255,.95)";
+  x.beginPath(); x.arc(32,32,R*0.42,0,7); x.fill();
+  return s;
+}
+
+/* 立体人形怪物：柱体/球体渐变塑造体积，多视角(正面/侧面/背面)，四章主题各异，保留眩晕态 */
+function makeMonster(style, color, stunned, view){
+  view = view || "front";
+  const S = 160, cx = 80;
+  const s = document.createElement("canvas"); s.width = s.height = S;
+  const x = s.getContext("2d");
+  const c = stunned?"#5ad8ff":color;
+  const rg = hexRgb(c);
+  const C = (a)=>"rgba("+rg.r+","+rg.g+","+rg.b+","+a+")";
+  const pale = stunned?"#cdebf4":style==="agatha"?"#e6e8ee":style==="watcher"?"#dcc984":"#d6dae0";
+  const dark = stunned?"#12323f":"#0a0810";
+  const hair = stunned?"#6fb8c8":style==="agatha"?"#0d0c14":style==="monkey"?"#5a2b22":"#140f1c";
+  const legCol = stunned?"#17424f":"#17141d";
+  // 明暗调节
+  function shade(hex,a){
+    const n=parseInt(hex.slice(1),16);
+    let r=(n>>16)&255,g=(n>>8)&255,b=n&255;
+    if(a>=0){ r+=(255-r)*a; g+=(255-g)*a; b+=(255-b)*a; }
+    else { r*=(1+a); g*=(1+a); b*=(1+a); }
+    return "rgb("+(r|0)+","+(g|0)+","+(b|0)+")";
+  }
+
+  // 地面透视阴影
+  x.save(); x.globalAlpha=stunned?0.18:0.42; x.fillStyle="#000";
+  x.beginPath(); x.ellipse(cx,151,36,10,0,0,7); x.fill(); x.restore();
+  // 幽冥光晕
+  x.save(); x.shadowColor=c; x.shadowBlur=stunned?10:30; x.globalAlpha=stunned?0.22:0.18;
+  x.fillStyle=c; x.beginPath(); x.ellipse(cx,86,30,62,0,0,7); x.fill(); x.restore();
+
+  // 柱体四肢：黑描边 + 横向体积渐变
+  function limb(x1,y1,x2,y2,w,base){
+    x.save(); x.lineCap="round"; x.lineJoin="round";
+    x.strokeStyle="rgba(0,0,0,.85)"; x.lineWidth=w+4;
+    x.beginPath(); x.moveTo(x1,y1); x.lineTo(x2,y2); x.stroke();
+    const g=x.createLinearGradient(x1-w,y1,x1+w,y1);
+    g.addColorStop(0,shade(base,-0.5)); g.addColorStop(0.38,shade(base,0.16));
+    g.addColorStop(0.62,shade(base,0.04)); g.addColorStop(1,shade(base,-0.55));
+    x.strokeStyle=g; x.lineWidth=w;
+    x.beginPath(); x.moveTo(x1,y1); x.lineTo(x2,y2); x.stroke();
+    x.restore();
+  }
+
+  const tw = view==="side"?22:30;   // 侧面躯干更窄，体现纵深
+  // 腿：外翻膝盖
+  limb(cx-9,104,cx-15,130,11,legCol);
+  limb(cx-9,130,cx-18,146,10,legCol);
+  limb(cx+9,104,cx+15,130,11,legCol);
+  limb(cx+9,130,cx+18,146,10,legCol);
+  x.fillStyle=dark;
+  x.beginPath(); x.ellipse(cx-20,147,11,4,-0.15,0,7); x.ellipse(cx+20,147,11,4,0.15,0,7); x.fill();
+
+  // 躯干：柱体渐变 + 肋骨阴影
+  const tg=x.createLinearGradient(cx-tw,0,cx+tw,0);
+  tg.addColorStop(0,shade(pale,-0.52)); tg.addColorStop(0.34,shade(pale,0.18));
+  tg.addColorStop(0.58,shade(pale,0.05)); tg.addColorStop(1,shade(pale,-0.56));
+  x.fillStyle=tg;
+  x.beginPath();
+  x.moveTo(cx-tw*0.62,62); x.lineTo(cx+tw*0.62,62);
+  x.lineTo(cx+tw*0.9,104); x.lineTo(cx-tw*0.9,104); x.closePath(); x.fill();
+  x.strokeStyle="rgba(20,10,20,.32)"; x.lineWidth=2;
+  for(let i=0;i<4;i++){ x.beginPath(); x.moveTo(cx-tw*0.72,70+i*8); x.lineTo(cx+tw*0.72,70+i*8); x.stroke(); }
+  // 锁骨/肩部高光
+  x.strokeStyle="rgba(255,255,255,.18)"; x.lineWidth=2;
+  x.beginPath(); x.moveTo(cx-tw*0.6,64); x.lineTo(cx+tw*0.6,64); x.stroke();
+
+  // 手臂：细长下垂 + 尖爪（背面/正面双臂，侧面单臂）
+  if(view!=="side"){
+    limb(cx-tw*0.6,68,cx-tw*1.15,94,8,pale); limb(cx-tw*1.15,94,cx-tw*1.35,120,7,pale);
+    limb(cx+tw*0.6,68,cx+tw*1.15,94,8,pale); limb(cx+tw*1.15,94,cx+tw*1.35,120,7,pale);
+    x.strokeStyle=pale; x.lineWidth=2.4;
+    [[cx-tw*1.35,120,-1],[cx+tw*1.35,120,1]].forEach(a=>{
+      for(let k=-1;k<=1;k++){ x.beginPath(); x.moveTo(a[0],a[1]);
+        x.lineTo(a[0]+a[2]*(6+k*5),a[1]+12+Math.abs(k)*2); x.stroke(); }
+    });
+  } else {
+    limb(cx+tw*0.4,68,cx+tw*1.0,96,9,pale); limb(cx+tw*1.0,96,cx+tw*1.1,122,8,pale);
+    x.strokeStyle=pale; x.lineWidth=2.4;
+    for(let k=-1;k<=1;k++){ x.beginPath(); x.moveTo(cx+tw*1.1,122);
+      x.lineTo(cx+tw*1.1+6+k*5,134+Math.abs(k)*2); x.stroke(); }
+  }
+
+  // 主题衣着
+  if(style==="monkey"){
+    x.fillStyle=hair;
+    for(let i=0;i<12;i++){ const px=cx-tw+i*tw/6;
+      x.beginPath(); x.moveTo(px,64); x.lineTo(px-3,92); x.lineTo(px+3,88); x.closePath(); x.fill(); }
+  } else if(style==="agatha"){
+    x.fillStyle=hair;
+    x.beginPath(); x.moveTo(cx-tw-6,30); x.bezierCurveTo(cx-tw-20,70,cx-tw-14,116,cx-tw-4,126);
+    x.lineTo(cx-tw+8,126); x.bezierCurveTo(cx-tw-2,90,cx-tw,56,cx-tw+6,32); x.closePath(); x.fill();
+    x.beginPath(); x.moveTo(cx+tw+6,30); x.bezierCurveTo(cx+tw+20,70,cx+tw+14,116,cx+tw+4,126);
+    x.lineTo(cx+tw-8,126); x.bezierCurveTo(cx+tw+2,90,cx+tw,56,cx+tw-6,32); x.closePath(); x.fill();
+    x.fillStyle="rgba(28,18,30,.7)";
+    x.beginPath(); x.moveTo(cx-tw,104); x.lineTo(cx+tw,104); x.lineTo(cx+tw+10,128); x.lineTo(cx-tw-10,128); x.closePath(); x.fill();
+  } else if(style==="watcher"){
+    x.strokeStyle=stunned?"#9ff":"rgba(255,210,90,.85)"; x.lineWidth=2;
+    x.beginPath(); x.moveTo(cx-tw*0.6,66); x.lineTo(cx-tw*0.85,102);
+    x.moveTo(cx+tw*0.6,66); x.lineTo(cx+tw*0.85,102);
+    x.moveTo(cx-tw*0.6,74); x.lineTo(cx+tw*0.6,74); x.stroke();
+  } else if(style==="clown"){
+    x.fillStyle=stunned?"#7fd0e0":"#d92a3a";
+    [[cx-tw*0.6,66],[cx,64],[cx+tw*0.6,66]].forEach(a=>{
+      x.beginPath(); x.moveTo(a[0],a[1]); x.lineTo(a[0]-8,a[1]+14); x.lineTo(a[0]+8,a[1]+14); x.closePath(); x.fill(); });
+  }
+
+  // 头：球体渐变塑造体积
+  const hr = view==="side"?22:25;
+  const hg=x.createRadialGradient(cx-9,30,3,cx,42,32);
+  hg.addColorStop(0,shade(pale,0.36)); hg.addColorStop(0.5,shade(pale,-0.02));
+  hg.addColorStop(1,shade(pale,-0.62));
+  x.fillStyle=hg;
+  x.beginPath(); x.ellipse(cx,42,hr,29,0,0,7); x.fill();
+  // 颈部阴影
+  x.fillStyle="rgba(0,0,0,.35)"; x.beginPath(); x.ellipse(cx,66,12,5,0,0,7); x.fill();
+  // 主题轮廓光
+  x.save(); x.globalCompositeOperation="lighter"; x.globalAlpha=stunned?0.35:0.22;
+  x.strokeStyle=c; x.lineWidth=2.6;
+  x.beginPath(); x.ellipse(cx,42,hr,29,0,Math.PI*0.55,Math.PI*1.45); x.stroke(); x.restore();
+
+  // 眼睛：3D 凹陷眼窝 + 血丝瞳
+  function drawEye(ex,ey,rx,ry,pupil){
+    x.save();
+    const eg=x.createRadialGradient(ex,ey,1,ex,ey,rx*1.2);
+    eg.addColorStop(0,"#000"); eg.addColorStop(0.7,"#060509"); eg.addColorStop(1,shade(pale,-0.3));
+    x.fillStyle=eg; x.beginPath(); x.ellipse(ex,ey,rx,ry,0,0,7); x.fill();
+    if(stunned){
+      x.strokeStyle="#cff"; x.lineWidth=2.4;
+      x.beginPath(); x.moveTo(ex-4,ey-5); x.lineTo(ex+4,ey+5);
+      x.moveTo(ex+4,ey-5); x.lineTo(ex-4,ey+5); x.stroke(); x.restore(); return;
+    }
+    if(style==="watcher"){
+      x.shadowColor=pupil; x.shadowBlur=16; x.fillStyle=pupil;
+      x.beginPath(); x.ellipse(ex,ey,4,12,0,0,7); x.fill();
+    } else if(style==="agatha"){
+      x.fillStyle="rgba(180,20,30,.45)"; x.beginPath(); x.arc(ex,ey,2.4,0,7); x.fill();
+    } else {
+      x.shadowColor=pupil; x.shadowBlur=13; x.fillStyle=pupil;
+      x.beginPath(); x.arc(ex,ey,style==="clown"?3.6:4,0,7); x.fill();
+      x.shadowBlur=0; x.strokeStyle="rgba(220,30,40,.55)"; x.lineWidth=1;
+      for(let i=0;i<5;i++){ const a=i/5*Math.PI*2+0.3;
+        x.beginPath(); x.moveTo(ex+Math.cos(a)*rx*0.42,ey+Math.sin(a)*ry*0.42);
+        x.lineTo(ex+Math.cos(a)*rx*0.95,ey+Math.sin(a)*ry*0.95); x.stroke(); }
+    }
+    x.restore();
+  }
+
+  if(view==="front"){
+    // 正面脸
+    if(style==="watcher") drawEye(cx,40,13,16,C(0.95));
+    else { drawEye(cx-10,40,8,10,"#ff2b3c"); drawEye(cx+10,40,8,10,"#ff2b3c"); }
+    // 嘴与尖牙
+    if(style==="watcher"){
+      x.strokeStyle=stunned?"#9ff":"rgba(30,22,10,.8)"; x.lineWidth=2.5;
+      x.beginPath(); x.moveTo(cx-10,56); x.lineTo(cx+10,56); x.stroke();
+    } else {
+      const wide=style==="clown";
+      x.fillStyle="#0a0407"; x.beginPath(); x.moveTo(wide?cx-16:cx-12,54);
+      x.quadraticCurveTo(cx,wide?48:50,wide?cx+16:cx+12,54);
+      x.quadraticCurveTo(cx,wide?70:66,wide?cx-16:cx-12,54); x.fill();
+      x.fillStyle="#f6f2e8";
+      for(let i=0;i<(wide?7:5);i++){ const px=(wide?cx-14:cx-10)+i*(wide?4.6:5);
+        x.beginPath(); x.moveTo(px,53); x.lineTo(px+4,53); x.lineTo(px+2,60+(i%2?2:0)); x.closePath(); x.fill(); }
+    }
+  } else if(view==="side"){
+    // 侧面：单眼 + 鼻梁轮廓 + 咧嘴
+    drawEye(cx+9,40,8,10,"#ff2b3c");
+    x.strokeStyle=shade(pale,-0.4); x.lineWidth=2;
+    x.beginPath(); x.moveTo(cx+hr-3,36); x.lineTo(cx+hr+5,47); x.lineTo(cx+hr-2,50); x.stroke();
+    x.fillStyle="#0a0407"; x.beginPath(); x.moveTo(cx+hr-8,56);
+    x.quadraticCurveTo(cx+hr+3,58,cx+hr-7,63); x.quadraticCurveTo(cx+hr-2,58,cx+hr-8,56); x.fill();
+  } else {
+    // 背面：后脑头发 + 脊柱，无脸
+    x.fillStyle=hair;
+    x.beginPath(); x.ellipse(cx,40,hr+1,28,0,Math.PI*0.98,Math.PI*2.02); x.fill();
+    x.beginPath(); x.ellipse(cx,44,hr,26,0,0,Math.PI); x.fill();
+    x.strokeStyle="rgba(0,0,0,.4)"; x.lineWidth=3;
+    x.beginPath(); x.moveTo(cx,66); x.lineTo(cx,102); x.stroke();
+    for(let i=0;i<4;i++){ x.beginPath(); x.moveTo(cx-8,72+i*8); x.lineTo(cx+8,72+i*8); x.stroke(); }
+  }
+
+  // 头部主题装饰（按视角）
+  if(style==="monkey"){
+    x.fillStyle=hair;
+    for(let i=0;i<16;i++){ const a=Math.PI*1.05+i/15*Math.PI*0.9;
+      const px=cx+Math.cos(a)*(hr+2), py=42+Math.sin(a)*30;
+      x.beginPath(); x.moveTo(px,py);
+      x.lineTo(px+Math.cos(a+0.14)*9,py+Math.sin(a+0.14)*9);
+      x.lineTo(px+Math.cos(a-0.14)*8,py+Math.sin(a-0.14)*8); x.closePath(); x.fill(); }
+  } else if(style==="agatha" && view==="front"){
+    x.fillStyle=hair; x.beginPath(); x.moveTo(cx-hr-2,28);
+    x.bezierCurveTo(cx-hr-8,2,cx+hr+8,2,cx+hr+2,28);
+    x.lineTo(cx+hr-4,20); x.bezierCurveTo(cx+hr-10,10,cx-hr+10,10,cx-hr+4,20); x.closePath(); x.fill();
+    x.strokeStyle="rgba(120,0,20,.5)"; x.lineWidth=1.5;
+    x.beginPath(); x.moveTo(cx-10,50); x.lineTo(cx-11,62); x.moveTo(cx+10,50); x.lineTo(cx+11,62); x.stroke();
+  } else if(style==="watcher" && view!=="back"){
+    x.strokeStyle=stunned?"#9ff":"rgba(255,210,90,.85)"; x.lineWidth=2;
+    x.beginPath(); x.ellipse(cx,42,hr+1,30,0,0,7); x.stroke();
+    x.beginPath(); x.moveTo(cx,12); x.lineTo(cx,22); x.stroke();
+  } else if(style==="clown" && view==="front"){
+    x.fillStyle=stunned?"#7fd0e0":"#d92a3a";
+    [[cx-18,16],[cx,8],[cx+18,16],[cx-24,28],[cx+24,28]].forEach((a,i)=>{
+      x.save(); x.translate(a[0],a[1]); x.rotate(i*0.9);
+      x.beginPath(); x.moveTo(0,0); x.lineTo(-7,-15); x.lineTo(7,-15); x.closePath(); x.fill(); x.restore(); });
+    x.save(); x.shadowColor="#ff2a3a"; x.shadowBlur=10;
+    x.fillStyle=stunned?"#8fd8e8":"#ff2f40";
+    x.beginPath(); x.arc(cx,54,7,0,7); x.fill(); x.restore();
+  }
+
+  if(stunned){
+    x.strokeStyle="#dff"; x.lineWidth=3;
+    x.beginPath(); x.moveTo(cx-38,20); x.lineTo(cx-26,30); x.moveTo(cx+38,20); x.lineTo(cx+26,30); x.stroke();
+  }
+  return s;
+}
+
+/* 躲藏柜：立体木质衣柜，双开门 + 中央门缝 + 把手 + 顶部通风栅 */
+function makeLocker(){
+  const S=160, s=document.createElement("canvas"); s.width=s.height=S;
+  const x=s.getContext("2d");
+  // 地面阴影
+  x.fillStyle="rgba(0,0,0,.45)"; x.beginPath(); x.ellipse(80,153,30,8,0,0,7); x.fill();
+  // 柜体：横向柱面渐变塑造体积
+  const g=x.createLinearGradient(36,0,124,0);
+  g.addColorStop(0,"#2a1c12"); g.addColorStop(0.18,"#5b3d24");
+  g.addColorStop(0.5,"#7a5230"); g.addColorStop(0.82,"#4a3120"); g.addColorStop(1,"#241810");
+  x.fillStyle=g; x.fillRect(36,14,88,138);
+  // 柜顶与侧边高光
+  x.fillStyle="#8a6038"; x.fillRect(34,10,92,7);
+  x.fillStyle="rgba(255,210,150,.16)"; x.fillRect(40,17,4,134);
+  // 双开门分缝
+  x.fillStyle="#140d08"; x.fillRect(79,17,2,133);
+  x.fillStyle="rgba(0,0,0,.25)"; x.fillRect(40,17,38,133); x.fillRect(82,17,38,133);
+  // 门板木纹
+  x.strokeStyle="rgba(20,10,4,.35)"; x.lineWidth=1;
+  for(let i=0;i<5;i++){ const yy=26+i*26;
+    x.beginPath(); x.moveTo(44,yy); x.lineTo(76,yy); x.moveTo(84,yy); x.lineTo(116,yy); x.stroke(); }
+  // 通风栅（顶部斜缝）
+  x.fillStyle="#0d0906";
+  for(let i=0;i<4;i++){ x.fillRect(48,22+i*4,24,2); x.fillRect(88,22+i*4,24,2); }
+  // 把手
+  x.fillStyle="#c9a24e"; x.fillRect(72,80,3,14); x.fillRect(85,80,3,14);
+  x.fillStyle="rgba(255,230,160,.7)"; x.fillRect(72,80,1,14); x.fillRect(85,80,1,14);
+  // 门缝里透出的一丝冷光（暗示可藏身）
+  x.fillStyle="rgba(150,220,255,.28)"; x.fillRect(78,18,1,130);
+  return s;
+}
+
+/* 陷阱尖刺：一丛从地面竖起的立体血刺，尖端朝上、底部贴地。
+   平时完全隐形；玩家靠近时按 rise 从地面裁剪着"长"出来。 */
+function makeTrap(){
+  const S=96, s=document.createElement("canvas"); s.width=s.height=S;
+  const x=s.getContext("2d");
+  // 尖刺压低一档：保留棱面立体感，但不再占据整块画面
+  const spikes=[
+    {x:20,w:9,h:30},{x:62,w:9,h:33},{x:32,w:11,h:44},
+    {x:70,w:10,h:39},{x:44,w:13,h:62},{x:56,w:11,h:48},{x:26,w:8,h:26}
+  ];
+  const baseY=S-7;
+  // 地面凹坑与投影：先铺底，让尖刺像是从地板里长出来
+  const pit=x.createRadialGradient(48,baseY+2,2,48,baseY+2,45);
+  pit.addColorStop(0,"rgba(72,0,8,.62)");
+  pit.addColorStop(0.55,"rgba(26,0,4,.46)");
+  pit.addColorStop(1,"rgba(0,0,0,0)");
+  x.fillStyle=pit; x.fillRect(0,baseY-40,S,48);
+  x.fillStyle="rgba(0,0,0,.55)";
+  for(const sp of spikes){ x.beginPath(); x.ellipse(sp.x+3,baseY+2,sp.w*1.5,4.2,0,0,7); x.fill(); }
+  // 矮的先画、高的后画，形成前后遮挡层次
+  spikes.sort((a,b)=>a.h-b.h);
+  for(const sp of spikes){
+    const tipY=baseY-sp.h, L=sp.x-sp.w, R=sp.x+sp.w, M=sp.x;
+    // 椭圆底座：有厚度的血肉根部
+    const bg=x.createLinearGradient(L,0,R,0);
+    bg.addColorStop(0,"#240508"); bg.addColorStop(0.5,"#8e1a20"); bg.addColorStop(1,"#240508");
+    x.fillStyle=bg; x.beginPath(); x.ellipse(M,baseY,sp.w*1.3,4.6,0,0,7); x.fill();
+    // 左暗面 / 右亮面：两个棱面塑造锥体体积
+    const gl=x.createLinearGradient(L,0,M,0);
+    gl.addColorStop(0,"#100406"); gl.addColorStop(1,"#601219");
+    x.fillStyle=gl;
+    x.beginPath(); x.moveTo(M,tipY); x.lineTo(L,baseY-3); x.lineTo(M,baseY+2); x.closePath(); x.fill();
+    const gr=x.createLinearGradient(M,0,R,0);
+    gr.addColorStop(0,"#aa302c"); gr.addColorStop(0.55,"#7e1b21"); gr.addColorStop(1,"#32090d");
+    x.fillStyle=gr;
+    x.beginPath(); x.moveTo(M,tipY); x.lineTo(M,baseY+2); x.lineTo(R,baseY-3); x.closePath(); x.fill();
+    // 中央棱线高光 + 尖端反光（降低亮度，不再像发光体）
+    x.strokeStyle="rgba(226,152,138,.42)"; x.lineWidth=1;
+    x.beginPath(); x.moveTo(M,tipY+2); x.lineTo(M,baseY-2); x.stroke();
+    x.fillStyle="rgba(236,178,166,.56)";
+    x.beginPath(); x.arc(M,tipY+1.5,1.4,0,7); x.fill();
+    x.fillStyle="rgba(196,26,34,.9)";
+    x.beginPath(); x.ellipse(M+2,baseY+3,1.6,2.6,0,0,7); x.fill();
+  }
+  // 前景血污，让尖刺与地面衔接
+  const g2=x.createLinearGradient(0,S-16,0,S);
+  g2.addColorStop(0,"rgba(120,10,18,0)"); g2.addColorStop(1,"rgba(164,18,26,.9)");
+  x.fillStyle=g2; x.fillRect(0,S-16,S,16);
+  return s;
+}
+
+/* 墙上画框：金色雕花框 + 怪物面部特写（放大裁剪怪物精灵头部），觉醒态红眼发光 */
+function makePainting(style, color, awake){
+  const W=96, H=120;
+  const s=document.createElement("canvas"); s.width=W; s.height=H;
+  const x=s.getContext("2d");
+  const rg=hexRgb(color);
+  const C=(a)=>"rgba("+rg.r+","+rg.g+","+rg.b+","+a+")";
+  // 画框外的暗影
+  x.save(); x.shadowColor="#000"; x.shadowBlur=10;
+  x.fillStyle="#0a0710"; x.fillRect(3,3,W-6,H-6); x.restore();
+  // 金色雕花外框
+  const g=x.createLinearGradient(0,0,W,H);
+  g.addColorStop(0,"#8a6a2e"); g.addColorStop(0.25,"#e8c874"); g.addColorStop(0.5,"#7a5a24");
+  g.addColorStop(0.75,"#d8b45c"); g.addColorStop(1,"#5c4318");
+  x.fillStyle=g; x.fillRect(2,2,W-4,H-4);
+  x.strokeStyle=awake?"#ff4030":"#3a2a10"; x.lineWidth=1.5;
+  x.strokeRect(4,4,W-8,H-8);
+  // 四角雕花
+  x.fillStyle="#f0d78a";
+  [[7,7],[W-7,7],[7,H-7],[W-7,H-7]].forEach(([px,py])=>{
+    x.beginPath(); x.arc(px,py,2.4,0,7); x.fill(); });
+  // 画芯（内部深色背景）
+  const ix=11, iy=12, iw=W-22, ih=H-24;
+  const bg=x.createRadialGradient(W/2,H*0.42,4,W/2,H*0.42,iw*0.8);
+  bg.addColorStop(0,awake?"#3a080e":"#17121e");
+  bg.addColorStop(1,"#050308");
+  x.fillStyle=bg; x.fillRect(ix,iy,iw,ih);
+
+  // 面部特写：从怪物正面精灵裁剪头部区域放大
+  const face=makeMonster(style,color,false,"front"); // 160x160，头中心 (80,42)
+  x.save();
+  x.beginPath(); x.rect(ix,iy,iw,ih); x.clip();
+  x.drawImage(face, 50, 10, 60, 66, ix+1, iy+2, iw-2, ih*0.86);
+  // 画布暗角
+  const vg=x.createRadialGradient(W/2,H*0.44,iw*0.22,W/2,H*0.46,iw*0.72);
+  vg.addColorStop(0,"rgba(0,0,0,0)"); vg.addColorStop(1,"rgba(0,0,0,0.72)");
+  x.fillStyle=vg; x.fillRect(ix,iy,iw,ih);
+  x.restore();
+
+  // 觉醒态：双眼红光 + 血色辉光 + 诡异裂纹
+  if(awake){
+    x.save(); x.beginPath(); x.rect(ix,iy,iw,ih); x.clip();
+    x.globalCompositeOperation="lighter";
+    const eyes=style==="watcher" ? [[W/2,H*0.42]] : [[W/2-9,H*0.42],[W/2+9,H*0.42]];
+    eyes.forEach(([ex,ey])=>{
+      const gl=x.createRadialGradient(ex,ey,1,ex,ey,15);
+      gl.addColorStop(0,"rgba(255,90,70,0.95)");
+      gl.addColorStop(0.35,"rgba(255,30,30,0.55)");
+      gl.addColorStop(1,"rgba(255,0,0,0)");
+      x.fillStyle=gl; x.fillRect(ex-16,ey-16,32,32);
+    });
+    x.restore();
+    // 画芯边缘渗血
+    x.strokeStyle="rgba(200,10,20,0.5)"; x.lineWidth=2;
+    x.strokeRect(ix+1,iy+1,iw-2,ih-2);
+    x.fillStyle=C(0.9); x.fillRect(ix+2,iy+ih-8,iw-4,2);
+  }
+  // 玻璃斜向反光
+  x.save(); x.globalAlpha=awake?0.08:0.14; x.fillStyle="#fff";
+  x.beginPath(); x.moveTo(ix,iy); x.lineTo(ix+iw*0.42,iy); x.lineTo(ix,iy+ih*0.6); x.closePath(); x.fill();
+  x.restore();
+  return s;
+}
+
+function makePortal(on){
+  const s=document.createElement("canvas"); s.width=s.height=64;
+  const x=s.getContext("2d"); x.translate(32,32);
+  const c=on?"#9ff":"#5b6680";
+  x.strokeStyle=c; x.lineWidth=on?4:3;
+  if(on){ x.shadowColor=c; x.shadowBlur=16; }
+  x.beginPath(); x.arc(0,0,21,0,Math.PI*1.6); x.stroke();
+  x.beginPath(); x.arc(0,0,12,Math.PI,Math.PI*2.5); x.stroke();
+  x.shadowBlur=0;
+  if(on){ x.fillStyle="#eaffff"; x.beginPath(); x.arc(0,0,5,0,7); x.fill(); }
+  return s;
+}
+/* 西式壁挂吊灯：黑铁雕花托架 + 双臂烛台 + 摇曳烛焰，作为独立立体实体渲染 */
+function makeLamp(){
+  const s=document.createElement("canvas"); s.width=96; s.height=128;
+  const x=s.getContext("2d");
+  // 烛光先晕染背景
+  const gl=x.createRadialGradient(48,56,3,48,56,46);
+  gl.addColorStop(0,"rgba(255,206,122,0.38)");
+  gl.addColorStop(0.45,"rgba(255,152,56,0.14)");
+  gl.addColorStop(1,"rgba(255,120,30,0)");
+  x.fillStyle=gl; x.fillRect(0,0,96,128);
+  // 墙面铁质底板
+  const plate=x.createLinearGradient(38,0,58,0);
+  plate.addColorStop(0,"#100d0c"); plate.addColorStop(0.35,"#3a3330");
+  plate.addColorStop(0.6,"#25201d"); plate.addColorStop(1,"#0a0908");
+  x.fillStyle=plate; roundRect(x,42,24,13,82,5); x.fill();
+  x.fillStyle="#8a7042";
+  for(const yy of [29,105]){ x.beginPath(); x.arc(48,yy,3,0,7); x.fill(); }
+  x.strokeStyle="#b39152"; x.lineWidth=2;
+  x.beginPath(); x.moveTo(48,27); x.lineTo(43,17); x.lineTo(48,11); x.lineTo(53,17); x.closePath(); x.stroke();
+  // 左右弯臂
+  x.strokeStyle="#2a2420"; x.lineWidth=7; x.lineCap="round";
+  x.beginPath(); x.moveTo(48,72); x.quadraticCurveTo(24,62,22,48); x.stroke();
+  x.beginPath(); x.moveTo(48,72); x.quadraticCurveTo(72,62,74,48); x.stroke();
+  x.strokeStyle="#a0793c"; x.lineWidth=2;
+  x.beginPath(); x.moveTo(48,70); x.quadraticCurveTo(24,60,22,47); x.stroke();
+  x.beginPath(); x.moveTo(48,70); x.quadraticCurveTo(72,60,74,47); x.stroke();
+  // 蜡烛与烛台
+  for(const cx of [22,74]){
+    x.fillStyle="#4a3a23"; x.beginPath(); x.ellipse(cx,54,9,3,0,0,7); x.fill();
+    x.fillStyle="#d8c9a4"; x.fillRect(cx-4,38,8,16);
+    x.fillStyle="#f2e4c4"; x.fillRect(cx-4,38,2,16);
+    x.fillStyle="#7a5c35"; x.fillRect(cx-0.7,34,1.4,5);
+    // 火焰：外橙内白
+    const fg=x.createRadialGradient(cx,27,1,cx,28,11);
+    fg.addColorStop(0,"rgba(255,250,220,1)");
+    fg.addColorStop(0.3,"rgba(255,204,96,0.95)");
+    fg.addColorStop(0.7,"rgba(255,118,28,0.55)");
+    fg.addColorStop(1,"rgba(255,90,0,0)");
+    x.fillStyle=fg; x.beginPath(); x.ellipse(cx,27,7,12,0,0,7); x.fill();
+    x.fillStyle="#fff6d0"; x.beginPath(); x.ellipse(cx,29,2.2,5,0,0,7); x.fill();
+  }
+  return s;
+}
+
+function buildSprites(color, style){
+  sprSmall = makeGlow("#bff", 13);
+  // 立体怪物：预渲染正/侧/背三视角，渲染时按朝向切换
+  sprMon = { front:makeMonster(style,color,false,"front"), side:makeMonster(style,color,false,"side"), back:makeMonster(style,color,false,"back") };
+  sprMonStun = { front:makeMonster(style,"#5ad8ff",true,"front"), side:makeMonster(style,"#5ad8ff",true,"side"), back:makeMonster(style,"#5ad8ff",true,"back") };
+  sprPortalOn = makePortal(true);
+  sprPortalOff = makePortal(false);
+  sprLocker = makeLocker();
+  sprTrap = makeTrap();
+  sprPainting = makePainting(style,color,false);
+  sprPaintingAwake = makePainting(style,color,true);
+  sprLamp = makeLamp();
+}
+
+/* ============ 关卡初始化 ============ */
+function spawnPlayer(){
+  const p = makeEntity(PLAYER_SPAWN.c+0.5, PLAYER_SPAWN.r+0.5, PLAYER_SPEED, 0.19);
+  p.ang = -Math.PI/2;   // 出生时面朝门（房间上方）
+  targetAng = p.ang; moveVel = 0;   // 重生时清掉平滑状态，避免视角/速度残留
+  strafeVel = 0; jumpZ = 0; jumpVel = 0; onGround = true;
+  return p;
+}
+
+// 躲藏点：优先贴墙死胡同，避开出生点/传送门/碎片/怪物出生点
+function findHideSpots(rng){
+  const used = new Set([key(PLAYER_SPAWN.r,PLAYER_SPAWN.c), key(portal.r,portal.c),
+    ...spawnCells.map(s=>key(s[0],s[1])), ...Array.from(shards)]);
+  const near = (r,c)=>Math.abs(r-PLAYER_SPAWN.r)+Math.abs(c-PLAYER_SPAWN.c)<4;
+  const cand=[];
+  for(let r=1;r<MAZE_H-1;r++) for(let c=1;c<MAZE_W-1;c++){
+    if(isWall(r,c)||used.has(key(r,c))||near(r,c)) continue;
+    let open=0;
+    for(const k in DIRVEC){ const [dr,dc]=DIRVEC[k]; if(!isWall(r+dr,c+dc)) open++; }
+    if(open===1) cand.push({r,c});   // 死胡同：只有一个出入口
+  }
+  for(let i=cand.length-1;i>0;i--){ const j=Math.floor(rng()*(i+1)); [cand[i],cand[j]]=[cand[j],cand[i]]; }
+  const out=cand.slice(0,CONFIG.hideSpots);
+  if(out.length<CONFIG.hideSpots){
+    for(let r=1;r<MAZE_H-1&&out.length<CONFIG.hideSpots;r++)
+      for(let c=1;c<MAZE_W-1&&out.length<CONFIG.hideSpots;c++){
+        if(isWall(r,c)||used.has(key(r,c))||near(r,c)) continue;
+        let walls=0;
+        for(const k in DIRVEC){ const [dr,dc]=DIRVEC[k]; if(isWall(r+dr,c+dc)) walls++; }
+        if(walls>=2 && !out.some(o=>o.r===r&&o.c===c)) out.push({r,c});
+      }
+  }
+  return out;
+}
+
+// 陷阱：在通路上随机撒布，避开出生房间/门/碎片/柜子/传送门/怪物出生点/出生点周边
+function placeTraps(rng){
+  const count = CONFIG.trapCount(level);
+  const excluded = new Set([ key(PLAYER_SPAWN.r,PLAYER_SPAWN.c), key(portal.r,portal.c),
+    ...Array.from(shards), ...hideSpots.map(h=>key(h.r,h.c)),
+    ...spawnCells.map(s=>key(s[0],s[1])) ]);
+  const cand=[];
+  for(let r=1;r<MAZE_H-1;r++) for(let c=1;c<MAZE_W-1;c++){
+    if(isWall(r,c) || excluded.has(key(r,c))) continue;
+    if(excluded.has(key(door.r,door.c)) && r===door.r && c===door.c) continue;
+    if(Math.abs(r-PLAYER_SPAWN.r)+Math.abs(c-PLAYER_SPAWN.c)<4) continue; // 房间附近留安全区
+    cand.push({r,c});
+  }
+  for(let i=cand.length-1;i>0;i--){ const j=Math.floor(rng()*(i+1)); [cand[i],cand[j]]=[cand[j],cand[i]]; }
+  traps = cand.slice(0,count).map(t=>({ r:t.r, c:t.c, readyAt:0, rise:0, popped:false }));
+}
+
+/* 西式壁灯：沿每一条长度 ≥ lampSpacing 的直廊按间距挂到侧墙上，
+   横廊挂上下墙、竖廊挂左右墙；同一面墙不会重复挂灯。
+   同时生成光照场，让烛火照亮附近石墙而不是穿透墙体。 */
+function placeLamps(rng, spacing){
+  lamps=[]; const used=new Set();
+  const gap=spacing||CONFIG.lampSpacing;
+  const add=(r,c,face)=>{
+    if(r<0||c<0||r>=MAZE_H||c>=MAZE_W || !isWall(r,c) || grid[r][c]===2) return false;
+    const [dr,dc]=DIRVEC[face];
+    if(isWall(r+dr,c+dc)) return false;
+    const ck=key(r,c)+":"+face;
+    if(used.has(ck)) return false;
+    used.add(ck);
+    lamps.push({ r,c,face,dr,dc,
+      cx:c+0.5+dc*CONFIG.lampOffset, cy:r+0.5+dr*CONFIG.lampOffset,
+      phase:rng()*Math.PI*2 });
+    return true;
+  };
+  // 横向长廊
+  for(let r=1;r<MAZE_H-1;r++){
+    let c=1;
+    while(c<MAZE_W-1){
+      if(isWall(r,c)){ c++; continue; }
+      const c0=c; while(c<MAZE_W && !isWall(r,c)) c++;
+      const len=c-c0;
+      if(len>=gap){
+        const sides=rng()<0.5?[-1,1]:[1,-1];
+        let placed=0;
+        for(let i=0;i<len;i+=gap){
+          const cc=c0+i;
+          for(const s of sides){ if(add(r+s,cc,s===-1?"down":"up")){ placed++; break; } }
+        }
+        if(!placed){
+          // 两侧都被打通的开阔段：改挂在长廊尽头墙上
+          for(const [cc,face] of [[c0-1,"right"],[c-1,"left"]])
+            if(add(r,cc,face)){ placed++; break; }
+        }
+      }
+    }
+  }
+  // 纵向长廊
+  for(let c=1;c<MAZE_W-1;c++){
+    let r=1;
+    while(r<MAZE_H-1){
+      if(isWall(r,c)){ r++; continue; }
+      const r0=r; while(r<MAZE_H && !isWall(r,c)) r++;
+      const len=r-r0;
+      if(len>=gap){
+        const sides=rng()<0.5?[-1,1]:[1,-1];
+        let placed=0;
+        for(let i=0;i<len;i+=gap){
+          const rr=r0+i;
+          for(const s of sides){ if(add(rr+s,c,s===-1?"down":"up")){ placed++; break; } }
+        }
+        if(!placed){
+          for(const [rr,face] of [[r0-1,"down"],[r-1,"up"]])
+            if(add(rr,c,face)){ placed++; break; }
+        }
+      }
+    }
+  }
+  // 兜底复查：开阔段可能两侧都无墙，这里逐段确保每条长廊至少有一盏灯
+  const coversH=(r,c0,c1)=>lamps.some(l=>
+    (l.r===r-1 && l.c>=c0 && l.c<c1 && l.dr===1) ||
+    (l.r===r+1 && l.c>=c0 && l.c<c1 && l.dr===-1) ||
+    (l.c===c0-1 && l.r===r && l.dc===1) ||
+    (l.c===c1 && l.r===r && l.dc===-1));
+  const coversV=(c,r0,r1)=>lamps.some(l=>
+    (l.c===c-1 && l.r>=r0 && l.r<r1 && l.dc===1) ||
+    (l.c===c+1 && l.r>=r0 && l.r<r1 && l.dc===-1) ||
+    (l.r===r0-1 && l.c===c && l.dr===1) ||
+    (l.r===r1 && l.c===c && l.dr===-1));
+  for(let r=1;r<MAZE_H-1;r++){
+    let c=1;
+    while(c<MAZE_W-1){
+      if(isWall(r,c)){ c++; continue; }
+      const c0=c; while(c<MAZE_W && !isWall(r,c)) c++;
+      if(c-c0>=gap && !coversH(r,c0,c)){
+        for(let cc=c0;cc<c;cc++) if(add(r-1,cc,"down")||add(r+1,cc,"up")) break;
+        if(!coversH(r,c0,c)){ add(r,c0-1,"right")||add(r,c,"left"); }
+      }
+    }
+  }
+  for(let c=1;c<MAZE_W-1;c++){
+    let r=1;
+    while(r<MAZE_H-1){
+      if(isWall(r,c)){ r++; continue; }
+      const r0=r; while(r<MAZE_H && !isWall(r,c)) r++;
+      if(r-r0>=gap && !coversV(c,r0,r)){
+        for(let rr=r0;rr<r;rr++) if(add(rr,c-1,"right")||add(rr,c+1,"left")) break;
+        if(!coversV(c,r0,r)){ add(r0-1,c,"down")||add(r,c,"up"); }
+      }
+    }
+  }
+  // 光照场：每盏灯向周围格子泼洒暖光，不累加（取最大值，避免过曝）
+  lampLight = Array.from({length:MAZE_H},()=>new Array(MAZE_W).fill(0));
+  const R=Math.ceil(CONFIG.lampRadius);
+  for(const l of lamps){
+    for(let r=Math.max(0,l.r-R);r<=Math.min(MAZE_H-1,l.r+R);r++)
+      for(let c=Math.max(0,l.c-R);c<=Math.min(MAZE_W-1,l.c+R);c++){
+        const d=Math.hypot(c+0.5-l.cx, r+0.5-l.cy);
+        if(d>CONFIG.lampRadius) continue;
+        const v=(1-d/CONFIG.lampRadius)*CONFIG.lampFalloff;
+        if(v>lampLight[r][c]) lampLight[r][c]=v;
+      }
+  }
+  // 门口红光场：以密室门为圆心，朝迷宫外侧（上方）泼洒更远的血色光
+  doorLight = Array.from({length:MAZE_H},()=>new Array(MAZE_W).fill(0));
+  if(!inLobby){
+    const R=CONFIG.doorGlowRadius, dR=Math.ceil(R);
+    for(let r=Math.max(0,door.r-dR);r<=Math.min(MAZE_H-1,door.r+dR);r++)
+      for(let c=Math.max(0,door.c-dR);c<=Math.min(MAZE_W-1,door.c+dR);c++){
+        const d=Math.hypot(c-door.c, r-door.r);
+        if(d>R) continue;
+        const outward = r<door.r ? 1 : (r===door.r ? 0.85 : 0.48);
+        doorLight[r][c]=(1-d/R)*CONFIG.doorGlowFalloff*outward;
+      }
+  }
+}
+
+// 墙上画框：贴在朝向通路的墙面，避开出生房间/门/碎片/柜子/传送门/怪物出生点
+function placePaintings(rng){
+  const count = CONFIG.paintCount(level);
+  const used = new Set([ key(door.r,door.c), key(portal.r,portal.c), ...Array.from(shards) ]);
+  const cand=[];
+  for(let r=1;r<MAZE_H-1;r++) for(let c=1;c<MAZE_W-1;c++){
+    if(!isWall(r,c) || grid[r][c]===2) continue;              // 必须是实墙、非门
+    if(lamps && lamps.some(l=>l.r===r && l.c===c)) continue;  // 壁灯占用的墙面不再挂画
+    if(Math.abs(r-PLAYER_SPAWN.r)+Math.abs(c-PLAYER_SPAWN.c)<5) continue; // 出生房间附近不挂画
+    if(used.has(key(r,c))) continue;
+    // 找朝向通路的面
+    const faces=[];
+    for(const k in DIRVEC){ const [dr,dc]=DIRVEC[k]; if(!isWall(r+dr,c+dc)) faces.push(k); }
+    if(!faces.length) continue;
+    // 避免与柜子/陷阱所在通路格紧贴（画框正面就是柜子会遮挡）
+    const face=faces[Math.floor(rng()*faces.length)];
+    const [dr,dc]=DIRVEC[face];
+    const fr=r+dr, fc=c+dc;
+    if(hideSpots.some(h=>h.r===fr&&h.c===fc)) continue;
+    if(traps.some(t=>t.r===fr&&t.c===fc)) continue;
+    cand.push({ r, c, face, dr, dc, cx:c+0.5+dc*0.48, cy:r+0.5+dr*0.48 });
+  }
+  // 洗牌后取前 count 个；同一面墙格不被重复选取
+  for(let i=cand.length-1;i>0;i--){ const j=Math.floor(rng()*(i+1)); [cand[i],cand[j]]=[cand[j],cand[i]]; }
+  paintings = cand.slice(0,count).map(p=>({ ...p, stare:0, awakeUntil:0, alerted:false }));
+}
+
+/* 20 块碎片：四角各一块保底，其余散布在通路中，避开出生房间与传送门 */
+function placeShards(rng){
+  const B=MAZE_H-2, R=MAZE_W-2;
+  const corners=[[1,1],[1,R],[B,1],[B,R]];
+  shards = new Set();
+  for(const p of corners){
+    let r=p[0], c=p[1];
+    if(isWall(r,c)){
+      let found=false;
+      for(let rad=1;rad<6&&!found;rad++)
+        for(let dr=-rad;dr<=rad&&!found;dr++)
+          for(let dc=-rad;dc<=rad&&!found;dc++)
+            if(Math.abs(dr)+Math.abs(dc)===rad && !isWall(r+dr,c+dc)){ r+=dr; c+=dc; found=true; }
+    }
+    shards.add(key(r,c));
+  }
+  const cand=[];
+  for(let r=1;r<MAZE_H-1;r++) for(let c=1;c<MAZE_W-1;c++){
+    if(isWall(r,c)) continue;
+    if(r>=MAZE_H-5 && c>=MID_C-3 && c<=MID_C+3) continue;          // 出生房间
+    if(r===PORTAL_POS.r && c===PORTAL_POS.c) continue;               // 出口
+    if(Math.abs(r-PLAYER_SPAWN.r)+Math.abs(c-PLAYER_SPAWN.c)<5) continue;
+    cand.push({r,c});
+  }
+  for(let i=cand.length-1;i>0;i--){ const j=Math.floor(rng()*(i+1)); [cand[i],cand[j]]=[cand[j],cand[i]]; }
+  // 先尽量分散，格子不足时再放宽间距
+  for(const minGap of [3,2,1]){
+    for(const q of cand){
+      if(shards.size>=CONFIG.shardCount) break;
+      if(shards.has(key(q.r,q.c))) continue;
+      let tooClose=false;
+      for(const k of shards){
+        const [sr,sc]=k.split(",").map(Number);
+        if(Math.abs(sr-q.r)+Math.abs(sc-q.c)<minGap){ tooClose=true; break; }
+      }
+      if(!tooClose) shards.add(key(q.r,q.c));
+    }
+    if(shards.size>=CONFIG.shardCount) break;
+  }
+}
+
+/* 血红大堂：自由移动的选关前厅，三扇传送门对应三关 */
+function buildLobbyGrid(){
+  const g=Array.from({length:MAZE_H},()=>Array(MAZE_W).fill(1));
+  const r0=8, r1=21, c0=5, c1=23;
+  for(let r=r0;r<=r1;r++) for(let c=c0;c<=c1;c++) g[r][c]=0;
+  for(const c of CONFIG.lobbyPortalCols) for(let r=6;r<=r0;r++) g[r][c]=0; // 传送门壁龛
+  for(const [r,c] of [[12,9],[12,19],[17,9],[17,19]]) g[r][c]=1;           // 石柱
+  return g;
+}
+
+function makeLobbyPortal(n, unlocked){
+  const s=document.createElement("canvas"); s.width=128; s.height=168;
+  const x=s.getContext("2d"); const cx=64;
+  const gl=x.createRadialGradient(cx,86,4,cx,86,62);
+  gl.addColorStop(0,unlocked?"rgba(255,52,68,0.45)":"rgba(90,80,90,0.16)");
+  gl.addColorStop(1,"rgba(0,0,0,0)");
+  x.fillStyle=gl; x.fillRect(0,0,128,168);
+  // 拱门石框
+  x.beginPath(); x.moveTo(18,164); x.lineTo(18,62); x.arc(cx,62,46,Math.PI,0);
+  x.lineTo(110,164); x.closePath();
+  x.fillStyle=unlocked?"#240408":"#0d0b0e"; x.fill();
+  x.strokeStyle=unlocked?"#8c2230":"#393239"; x.lineWidth=9; x.stroke();
+  x.strokeStyle=unlocked?"#d8a44e":"#5e5860"; x.lineWidth=2; x.stroke();
+  // 门内虚空
+  x.beginPath(); x.moveTo(30,158); x.lineTo(30,64); x.arc(cx,64,34,Math.PI,0);
+  x.lineTo(98,158); x.closePath();
+  const vg=x.createRadialGradient(cx,100,4,cx,100,58);
+  vg.addColorStop(0,unlocked?"#5c0712":"#121016");
+  vg.addColorStop(0.6,unlocked?"#1a0206":"#08070b");
+  vg.addColorStop(1,"#000");
+  x.fillStyle=vg; x.fill();
+  if(unlocked){
+    x.strokeStyle="rgba(255,60,70,.55)"; x.lineWidth=2;
+    for(let i=0;i<3;i++){
+      x.beginPath(); x.ellipse(cx,112,10+i*7,22+i*9,0,0,Math.PI*2); x.stroke();
+    }
+  }
+  x.font="bold 32px Georgia,serif"; x.textAlign="center"; x.textBaseline="middle";
+  x.fillStyle=unlocked?"#ffd9a0":"#6b646e";
+  x.shadowColor=unlocked?"#ff3030":"transparent"; x.shadowBlur=unlocked?14:0;
+  x.fillText(["I","II","III"][n-1],cx,92); x.shadowBlur=0;
+  if(!unlocked){
+    // 锁链：明确表示尚未开放
+    x.strokeStyle="#8f8a94"; x.lineWidth=5;
+    x.beginPath(); x.moveTo(28,104); x.lineTo(100,142); x.moveTo(100,104); x.lineTo(28,142); x.stroke();
+    x.fillStyle="#c9c3cc"; x.font="bold 15px sans-serif";
+    x.fillText("未开放",cx,152);
+  }
+  return s;
+}
+
+function enterLobby(){
+  inLobby=true; state="lobby";
+  grid=buildLobbyGrid();
+  shards=new Set(); traps=[]; paintings=[]; monsters=[]; hideSpots=[];
+  portal={ r:-1, c:-1, active:false };
+  lobbyPortals=CONFIG.lobbyPortalCols.map((c,i)=>({
+    r:CONFIG.lobbyPortalRow, c, level:i+1, unlocked:(i+1)<=unlockedLevel
+  }));
+  sprLobbyPortals=lobbyPortals.map(p=>makeLobbyPortal(p.level,p.unlocked));
+  buildSprites("#ff3344","monkey"); // 大堂也需壁灯精灵（此前只有 initLevel 会构建）
+  placeLamps(mulberry32(2026+unlockedLevel*31), CONFIG.lobbyLampSpacing);
+  explored=Array.from({length:MAZE_H},()=>new Array(MAZE_W).fill(false));
+  player=makeEntity(MID_C+0.5, 19.5, PLAYER_SPEED, 0.19);
+  player.ang=-Math.PI/2; targetAng=player.ang;
+  moveVel=0; strafeVel=0; jumpZ=0; jumpVel=0; onGround=true;
+  jumpFxAt=-9999; landFxAt=-9999;
+  distField=buildDist(19,MID_C); markExplored();
+  hp=CONFIG.hpMax; collected=0; totalShards=0; combo=0;
+  hiding=false; hideSpot=null; pose="idle"; noise=0; deathTimer=0;
+  invulnUntil=now+CONFIG.invulnStart;
+  dust=Array.from({length:CONFIG.dustCount},()=>({
+    x:Math.random()*W, y:Math.random()*H,
+    s:0.5+Math.random()*1.4, v:3+Math.random()*9, ph:Math.random()*6.28
+  }));
+  document.documentElement.style.setProperty("--accent","#c8a45c");
+  ["ovTitle","ovLevel","ovPause","ovDead","ovWin"].forEach(id=>document.getElementById(id).classList.add("hidden"));
+  updateHUD(); lastT=performance.now();
+}
+
+/* 走向传送门自动进入；E 键可在稍远处触发 */
+function checkLobbyPortals(byInteract){
+  if(state!=="lobby" || !inLobby) return;
+  const reach=byInteract?1.8:0.85;
+  for(const p of lobbyPortals){
+    const d=Math.hypot(p.c+0.5-player.x, p.r+0.5-player.y);
+    if(d>reach) continue;
+    if(p.level>unlockedLevel){
+      if(now>lockedPortalMsgAt){ flash("第 "+p.level+" 关尚未开放","#ff6b7a"); lockedPortalMsgAt=now+2200; }
+      return;
+    }
+    enterLevel(p.level); return;
+  }
+}
+
+function enterLevel(n){
+  if(n>unlockedLevel){ flash("第 "+n+" 关尚未开放","#ff6b7a"); return; }
+  level=n; scoreAtLevelStart=score; inLobby=false;
+  initLevel(); showLevelIntro();
+}
+
+function initLevel(){
+  inLobby=false;
+  grid = carveRoom(generateMaze(1337 + level*7919));
+  const rng = mulberry32(9001 + level*77);
+
+  // 怪物出生角（随迷宫尺寸推导）
+  const B=MAZE_H-2, R=MAZE_W-2;
+  const wanted = [ [B,1],[1,R],[B,R],[1,1],[MID_R,1],[MID_R,R] ];
+  spawnCells = wanted.filter(([r,c])=>!isWall(r,c));
+  for(let r=B;r>=1 && spawnCells.length<wanted.length;r--)
+    for(let c=1;c<R && spawnCells.length<wanted.length;c++)
+      if(!isWall(r,c) && !(r===B&&c===MID_C) && !(r===1&&c===MID_C) &&
+         !spawnCells.some(s=>s[0]===r&&s[1]===c)) spawnCells.push([r,c]);
+
+  placeShards(rng);
+
+  portal = { r:PORTAL_POS.r, c:PORTAL_POS.c, active:false };
+  hideSpots = findHideSpots(rng);
+  placeTraps(rng);
+  placeLamps(rng);
+  placePaintings(rng);
+  totalShards = shards.size; collected = 0;
+  hp = CONFIG.hpMax;
+  deathTimer = 0;
+  player = spawnPlayer();
+
+  const th = THEMES[level-1];
+  monsters = [];
+  for(let i=0;i<th.count;i++){
+    const [r,c] = spawnCells[i];
+    const m = makeEntity(c+0.5, r+0.5, MONSTER_SPEED(level), 0.18);
+    m.home = { x:c+0.5, y:r+0.5 };
+    m.color = th.color; m.style = th.style; m.wander = th.wander;
+    m.ang = Math.atan2(player.y-m.y, player.x-m.x);
+    m.alertUntil = 0; m.wasChasing = false; m.breathT = Math.random()*1.2;
+    monsters.push(m);
+  }
+  distField = buildDist(PLAYER_SPAWN.r,PLAYER_SPAWN.c);
+  explored = Array.from({length:MAZE_H},()=>new Array(MAZE_W).fill(false));
+  markExplored();
+  slowReady = 0; slowUntil = 0;
+  combo = 0; comboUntil = 0; heartbeatT = 0; alertFlashT = 0;
+  dangerLevel = 0; dangerPulse = 0;
+  hiding = false; hideSpot = null; pose = "walk"; noise = 0;
+  dust = Array.from({length:CONFIG.dustCount},()=>({
+    x:Math.random()*W, y:Math.random()*H,
+    s:0.5+Math.random()*1.4, v:3+Math.random()*9, ph:Math.random()*6.28
+  }));
+  buildSprites(th.color, th.style);
+  document.documentElement.style.setProperty("--accent", "#c8a45c"); // 古堡统一用暗金色作为界面主色
+  document.getElementById("hLevel").textContent = level+"/"+THEMES.length;
+  updateHUD();
+}
+
+/* ============ 游戏逻辑 ============ */
+function updatePlayer(dt){
+  // 转向完全由鼠标（指针锁定）驱动：A/D 不再改变视角，只做左右平移。
+  // 输入先累加到目标角度，实际视角以帧率无关的指数插值跟随，消除鼠标抖动。
+  targetAng += mouseDX*MOUSE_SENS;
+  mouseDX = 0;
+  const diff = Math.atan2(Math.sin(targetAng-player.ang), Math.cos(targetAng-player.ang));
+  player.ang += diff*(1-Math.exp(-TURN_SMOOTH*dt));
+
+  const fwd    = (keysDown.has("w")||keysDown.has("arrowup")?1:0)
+               - (keysDown.has("s")||keysDown.has("arrowdown")?1:0);
+  const strafe = (keysDown.has("d")||keysDown.has("arrowright")?1:0)
+               - (keysDown.has("a")||keysDown.has("arrowleft")?1:0);
+  const moving = (fwd!==0 || strafe!==0);
+
+  // 姿态：Shift 快跑 / Ctrl 潜行 / 常规行走，决定速度与噪音
+  const run = keysDown.has("shift")||keysDown.has("trun");
+  const sneak = keysDown.has("control")||keysDown.has("tsneak");
+  if(hiding){ pose="hide"; noise=0; }
+  else if(moving && sneak){ pose="sneak"; noise=CONFIG.noiseSneak; }
+  else if(moving && run){ pose="run"; noise=CONFIG.noiseRun; }
+  else if(moving){ pose="walk"; noise=CONFIG.noiseWalk; }
+  else { pose="idle"; noise=0; }
+
+  // 移动：前进与平移各自平滑逼近目标速度，起步加速、松键滑行减速
+  const sp = pose==="run"?RUN_SPEED:pose==="sneak"?SNEAK_SPEED:PLAYER_SPEED;
+  const kf = 1-Math.exp(-((moving&&!hiding)?ACCEL:DECEL)*dt);
+  const targetFwd = (moving&&!hiding) ? sp*fwd : 0;
+  const targetStr = (moving&&!hiding) ? sp*strafe : 0;
+  moveVel   += (targetFwd-moveVel)*kf;
+  strafeVel += (targetStr-strafeVel)*kf;
+  if(!moving){ if(Math.abs(moveVel)<0.02) moveVel=0; if(Math.abs(strafeVel)<0.02) strafeVel=0; }
+  if(Math.abs(moveVel)>0.001 || Math.abs(strafeVel)>0.001){
+    // 前向单位向量 + 右向单位向量（右向 = 前向逆时针旋转 90°）
+    const fx=Math.cos(player.ang), fy=Math.sin(player.ang);
+    const rx=-fy, ry=fx;
+    tryMove(player, (fx*moveVel+rx*strafeVel)*dt, (fy*moveVel+ry*strafeVel)*dt, true);
+  }
+  updateJump(dt);    // 跳跃抛物线（大堂中也可自由跳跃）
+  if(!inLobby && state==="playing"){
+    collectAt(Math.floor(player.y), Math.floor(player.x));
+    updateTraps(dt); // 靠近陷阱时尖刺从地面弹出
+    checkTraps();    // 踩到陷阱扣血
+  }
+  markExplored();    // 走到哪儿，地图就亮到哪儿
+}
+
+function collectAt(r,c){
+  if(inLobby || r<0||c<0||r>=MAZE_H||c>=MAZE_W) return;
+  const k = key(r,c);
+  if(shards.has(k)){
+    shards.delete(k); collected++;
+    combo = (now < comboUntil) ? combo+1 : 1;
+    comboUntil = now + CONFIG.comboWindow;
+    if(combo > maxCombo) maxCombo = combo;
+    const mult = Math.min(1 + (combo-1)*0.5, CONFIG.comboMaxMult);
+    score += Math.round(CONFIG.shardScore * mult);
+    // 碎片爆发的寒气让怪物短暂迟疑，制造喘息窗口
+    monsters.forEach(m=>{ m.stunUntil=Math.max(m.stunUntil,now+CONFIG.shardStun); m.alertUntil=0; m.wasChasing=false; });
+    if(combo>=2) flash(combo+" 连击　得分 ×"+mult.toFixed(1), "#ffd166");
+    sfx("shard"); updateHUD();
+    if(collected>=totalShards) openPortal();
+  }
+  if(portal.active && r===portal.r && c===portal.c) levelClear();
+}
+
+// 巡逻：随机选相邻通路；追击：沿到玩家的距离场下坡
+function chooseMonsterTarget(m, chasing){
+  const c=Math.floor(m.x), r=Math.floor(m.y);
+  const opts=[];
+  for(const k in DIRVEC){
+    const [dr,dc]=DIRVEC[k], nr=r+dr, nc=c+dc;
+    if(isWall(nr,nc)) continue;
+    if(m.lastCell && nr===m.lastCell.r && nc===m.lastCell.c) continue;
+    opts.push({ r:nr, c:nc, d:distField[nr][nc] });
+  }
+  if(!opts.length) return { x:c+0.5, y:r+0.5 };
+  let pick;
+  if(chasing){
+    const best=Math.min.apply(null,opts.map(o=>o.d));
+    const ties=opts.filter(o=>o.d===best);
+    pick=ties[Math.floor(Math.random()*ties.length)];
+  } else {
+    // 巡逻：随机选路，不依赖玩家距离场——静步潜行时怪物不会主动锁定你
+    pick=opts[Math.floor(Math.random()*opts.length)];
+  }
+  m.lastCell = { r, c };
+  return { x:pick.c+0.5, y:pick.r+0.5 };
+}
+
+function updateMonster(m, dt){
+  if(now < m.stunUntil) return;
+  const dist=Math.hypot(m.x-player.x, m.y-player.y);
+  // 躲藏期间彻底丢失目标，退出瞬间不会被立刻重新锁定
+  if(hiding){ m.alertUntil=0; m.wasChasing=false; }
+  // 听觉：噪音越大越远都能被听见；视觉：极近距离必然暴露。躲藏时完全隐蔽。
+  let chasing=false;
+  if(!hiding){
+    const heard = dist < CONFIG.hearRange*noise + 0.6;
+    const seen = dist < CONFIG.seeRange;
+    if(heard||seen) m.alertUntil = now + CONFIG.alertTime;
+    chasing = now < m.alertUntil;
+  }
+  if(chasing && !m.wasChasing && now>alertFlashT){
+    flash("它听见你了！","#ff6b6b"); alertFlashT = now+1200;
+  }
+  m.wasChasing = chasing;
+
+  if(!m.target || (Math.abs(m.x-m.target.x)<0.1 && Math.abs(m.y-m.target.y)<0.1))
+    m.target = chooseMonsterTarget(m, chasing);
+  const dx=m.target.x-m.x, dy=m.target.y-m.y;
+  const d=Math.hypot(dx,dy);
+  if(d<0.001) return;
+  const effSpeed = m.speed * (now < slowUntil ? CONFIG.slowFactor : 1);
+  const step=Math.min(effSpeed*dt, d);
+  const bx=m.x, by=m.y;
+  tryMove(m, dx/d*step, dy/d*step);
+  m.stepDist += Math.hypot(m.x-bx, m.y-by); // 真实位移：撞墙未移动时不累计脚步
+  m.ang = Math.atan2(dy,dx);
+  if(m.stepDist > CONFIG.footstepStep){ m.stepDist = 0; footstep(m); }
+}
+
+function doSlow(){
+  if(state!=="playing"||now<slowReady) return;
+  slowReady = now+CONFIG.slowCooldown; slowUntil = now+CONFIG.slowTime;
+  sfx("slow"); flash("时间缓速：怪物减速","#9cf");
+}
+
+// 靠近门按 E 开/关门；开门后重建距离场让怪物能寻路进入房间
+function interactDoor(){
+  if(state!=="playing") return;
+  const d=Math.hypot(door.c+0.5-player.x, door.r+0.5-player.y);
+  if(d>1.7){ flash("走到房间门口再按 E","#ffb3b3"); return; }
+  door.open = !door.open;
+  grid[door.r][door.c] = door.open ? 0 : 2;
+  distField = buildDist(Math.floor(player.y),Math.floor(player.x));
+  sfx("door");
+  flash(door.open?"门已打开 · 迷宫就在前方":"门已关上","#ffd166");
+  updateHUD();
+}
+/* E 键上下文互动：大堂进入传送门 → 藏身中出柜 → 靠近门开/关门 → 靠近衣柜藏身 */
+function interact(){
+  if(state==="lobby" || inLobby){ checkLobbyPortals(true); return; }
+  if(state!=="playing") return;
+  if(hiding){ toggleHide(); return; }
+  const dd=Math.hypot(door.c+0.5-player.x, door.r+0.5-player.y);
+  if(dd<=1.7){ interactDoor(); return; }
+  for(const h of hideSpots){
+    if(Math.hypot(h.c+0.5-player.x, h.r+0.5-player.y)<CONFIG.hideUseDist){ toggleHide(); return; }
+  }
+  flash("附近没有可互动的对象（门 / 衣柜）","#ffb3b3");
+}
+
+/* 空格跳跃：起跳后按重力抛物线升降，落地归位；藏身时不能跳 */
+function tryJump(){
+  if((state!=="playing" && state!=="lobby") || hiding || !onGround) return;
+  onGround=false; jumpVel=CONFIG.jumpV; jumpZ=0.01;
+  jumpFxAt=now;
+  sfx("jump");
+}
+function updateJump(dt){
+  if((state!=="playing" && state!=="lobby") || hiding){ jumpZ=0; jumpVel=0; onGround=true; return; }
+  if(onGround) return;
+  jumpVel -= CONFIG.gravity*dt;
+  jumpZ += jumpVel*dt;
+  if(jumpZ<=0){ jumpZ=0; jumpVel=0; onGround=true; landFxAt=now; sfx("land"); }
+}
+
+function openPortal(){
+  portal.active = true; sfx("portal");
+  flash("传送门已开启！直奔发光的出口", "#9ff");
+}
+function flash(text,color){ flashMsg={text,color,t:2600}; }
+
+/* 躲藏：在躲藏点附近按空格藏身；躲藏时怪物丢失目标且无法抓捕 */
+function toggleHide(){
+  if(state!=="playing") return;
+  if(hiding){
+    hiding=false;
+    player.x=hideSpot.c+0.5; player.y=hideSpot.r+0.5;
+    invulnUntil=now+CONFIG.invulnHide; hideSpot=null;
+    sfx("hide"); flash("离开躲藏点","#9cf");
+  } else {
+    let best=null, bd=CONFIG.hideUseDist;
+    for(const h of hideSpots){
+      const d=Math.hypot(h.c+0.5-player.x, h.r+0.5-player.y);
+      if(d<bd){ bd=d; best=h; }
+    }
+    if(!best){ flash("附近没有衣柜（看地图上的绿色柜子）","#ffb3b3"); return; }
+    hideSpot=best; player.x=best.c+0.5; player.y=best.r+0.5;
+    // 自动面向唯一出口：从柜门缝隙就能观察走廊里的动静
+    for(const k in DIRVEC){
+      const [dr,dc]=DIRVEC[k];
+      if(!isWall(best.r+dr,best.c+dc)){ player.ang=Math.atan2(dr,dc); break; }
+    }
+    hiding=true; mouseDX=0; moveVel=0;   // 藏身瞬间立刻停住，不滑行
+    monsters.forEach(m=>{ m.alertUntil=0; m.wasChasing=false; m.target=null; m.lastCell=null; });
+    sfx("hide"); flash("已藏身 · 屏住呼吸 · E 离开","#7dffb0");
+  }
+  updateHUD();
+}
+
+/* 伤害：陷阱扣 25，被抓扣 100；短暂无敌防连续扣血，血量归零才结束本关 */
+function hurt(amount, reason){
+  if(state!=="playing" || now<invulnUntil) return;
+  hp = Math.max(0, hp-amount);
+  invulnUntil = now + CONFIG.trapInvuln;
+  combo=0;
+  alertFlashT = now+360;
+  sfx("hurt"); updateHUD();
+  flash(reason+" -"+amount+" 生命", "#ff4d6d");
+  if(hp<=0) caught(reason);
+}
+/* 尖刺陷阱状态机：平时 rise=0 完全隐形；玩家进入触发半径时从地面弹出，
+   离开半径或进入冷却后缩回。踩中瞬间强制弹满，保证扣血与画面一致。 */
+function updateTraps(dt){
+  if(state!=="playing") return;
+  for(const t of traps){
+    const dist=Math.hypot(player.x-(t.c+0.5), player.y-(t.r+0.5));
+    const onIt = dist<0.72;
+    const near = !hiding && dist<CONFIG.trapNear && now>=t.readyAt;
+    if(near){
+      const spd = onIt ? CONFIG.trapRiseSpeed*2.2 : CONFIG.trapRiseSpeed;
+      t.rise = Math.min(1, t.rise + spd*dt);
+      if(!t.popped){ t.popped=true; sfx("spike"); }
+    } else {
+      t.rise = Math.max(0, t.rise - CONFIG.trapFallSpeed*dt);
+      if(t.rise===0) t.popped=false;
+    }
+  }
+}
+/* 踩中陷阱：每片陷阱有冷却，避免站在上面连续扣血 */
+function checkTraps(){
+  // 藏身时安全；跳跃在空中时从尖刺上方越过，不受伤
+  if(hiding || state!=="playing" || !onGround) return;
+  const pr=Math.floor(player.y), pc=Math.floor(player.x);
+  for(const t of traps){
+    if(t.r!==pr || t.c!==pc || now<t.readyAt) continue;
+    t.rise = 1; t.popped = true;   // 踩中瞬间弹满尖刺
+    t.readyAt = now + CONFIG.trapCooldown;
+    hurt(CONFIG.trapDamage, "陷阱！");
+    break;
+  }
+}
+/* 画框注视：站在画框正面、距离足够近、视线对准、无遮挡时累计注视；
+   满 3 秒画中怪物"发现"你——惊动全部怪物并锁定你的位置，画框觉醒红眼。 */
+let stareTarget = null, stareSoundT = 0;
+function updatePaintings(dt){
+  if(state!=="playing"){ paintings.forEach(q=>{ q.stare=0; }); stareTarget=null; return; }
+  let best=null, bestStare=0;
+  for(const q of paintings){
+    // 躲藏时不算注视；冷却中的画框不再累计
+    if(hiding || now<q.awakeUntil){ q.stare=Math.max(0,q.stare-dt*1600); continue; }
+    const dx=q.cx-player.x, dy=q.cy-player.y;
+    const dist=Math.hypot(dx,dy);
+    if(dist>CONFIG.paintDist){ q.stare=Math.max(0,q.stare-dt*1600); continue; }
+    // 玩家必须在画框正面（画框法线 dr,dc 指向通路，玩家相对画框应同向）
+    const front=(player.x-q.cx)*q.dc + (player.y-q.cy)*q.dr;
+    if(front<0.12){ q.stare=Math.max(0,q.stare-dt*1600); continue; }
+    // 视线对准画框
+    const toAng=Math.atan2(dy,dx);
+    const rel=Math.abs(Math.atan2(Math.sin(toAng-player.ang),Math.cos(toAng-player.ang)));
+    if(rel>CONFIG.paintAng){ q.stare=Math.max(0,q.stare-dt*1600); continue; }
+    // 墙遮挡：画框本身贴在墙上，检测玩家到画框中心（略微前移）是否通视
+    if(!hasLOS(player.x,player.y,q.cx-q.dc*0.08,q.cy-q.dr*0.08)){
+      q.stare=Math.max(0,q.stare-dt*1600); continue;
+    }
+    q.stare += dt*1000;
+    if(q.stare>bestStare){ bestStare=q.stare; best=q; }
+    if(q.stare>=CONFIG.paintStare){
+      // 被发现：惊动所有怪物并锁定玩家当前位置
+      monsters.forEach(m=>{
+        m.alertUntil = now + CONFIG.alertTime*CONFIG.paintAlertMul;
+        m.wasChasing = false;
+        m.target = { x:player.x, y:player.y };
+        m.lastCell = null;
+      });
+      q.awakeUntil = now + CONFIG.paintCool;
+      q.stare = 0; q.alerted = true;
+      stareTarget = null;
+      alertFlashT = now;
+      sfx("found");
+      flash("画中的眼睛盯住了你 —— 它发现了你的位置！","#ff2a3a");
+      break;
+    }
+  }
+  // 注视音效：随注视进度加快的细碎心跳
+  if(best){
+    stareTarget=best;
+    if(now>stareSoundT && best.stare>CONFIG.paintStare*0.25){
+      sfx("stare"); stareSoundT=now+Math.max(150, 620-best.stare*0.14);
+    }
+  } else stareTarget=null;
+}
+function caught(reason){
+  if(state!=="playing") return;
+  hp=0; combo=0; updateHUD(); unlockPointer();
+  hiding=false; hideSpot=null;
+  state="dead";
+  deathTimer = performance.now()+1500;   // 短暂停顿后自动回到出生点
+  document.getElementById("deadStat").textContent =
+    (reason==="被抓住！"?"被怪物抓住":"生命耗尽")+"　·　即将回到出生密室，本关重新开始";
+  show("ovDead");
+}
+/* 死亡后回到出生密室：整关重新生成（碎片、怪物、陷阱、壁灯、画框、门），
+   分数回退到本关开始时的数值，避免死亡前刷分。 */
+function respawn(){
+  if(state!=="dead") return;
+  score = scoreAtLevelStart;
+  initLevel();
+  hiding=false; hideSpot=null; pose="walk"; noise=0;
+  moveVel=0; strafeVel=0; jumpZ=0; jumpVel=0; onGround=true;
+  jumpFxAt=-9999; landFxAt=-9999;
+  invulnUntil = now+CONFIG.invulnRespawn+700;
+  deathTimer = 0;
+  hide("ovDead"); state="playing"; lastT=performance.now(); updateHUD(); lockPointer();
+}
+function levelClear(){
+  if(state!=="playing") return;
+  score += CONFIG.clearBonus; sfx("portal"); unlockPointer();
+  if(level<THEMES.length){
+    const next=level+1;
+    unlockedLevel=Math.max(unlockedLevel,next);
+    enterLobby();                       // 通关后回大堂，自行选择下一扇传送门
+    flash("第 "+next+" 关传送门已开放","#ffd166");
+  } else {
+    state="win"; showEnd(true);         // 三关全部完成
+  }
+}
+function showEnd(won){
+  unlockPointer();
+  document.querySelector("#ovWin .sub").textContent = won?"YOU ESCAPED":"GAME OVER";
+  document.querySelector("#ovWin .big").textContent = won?"逃出生天":"被噩梦吞没";
+  document.querySelector("#ovWin .big").style.color = won?"#7dffb0":"#ff4d6d";
+  document.getElementById("winStat").innerHTML = "最终分数 <b style='color:#fff'>"+score+"</b><br>完成关卡 "+THEMES.length+" / "+THEMES.length+"<br>最高连击 ×"+maxCombo;
+  show("ovWin");
+}
+
+/* ============ 音频 ============ */
+function initAudio(){
+  if(audio){ if(audio.state==="suspended") audio.resume(); return; }
+  try{ audio = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return; }
+}
+function tone(freq,dur,type,vol,slide){
+  if(!soundOn||!audio) return;
+  const o=audio.createOscillator(), g=audio.createGain(), t=audio.currentTime;
+  o.type=type||"square"; o.frequency.setValueAtTime(freq,t);
+  if(slide) o.frequency.exponentialRampToValueAtTime(slide,t+dur);
+  g.gain.setValueAtTime(vol||0.06,t); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t+dur+0.02);
+}
+function sfx(name){
+  if(name==="shard") tone(880+Math.random()*220,0.07,"square",0.035);
+  if(name==="power"){ tone(300,0.35,"sawtooth",0.07,900); setTimeout(()=>tone(600,0.25,"square",0.05,1200),90); }
+  if(name==="slow"){ tone(880,0.5,"sine",0.05,220); setTimeout(()=>tone(660,0.4,"triangle",0.04,180),80); }
+  if(name==="hide"){ tone(180,0.18,"sine",0.05,90); setTimeout(()=>tone(120,0.22,"sine",0.04,60),110); }
+  if(name==="door"){ tone(110,0.35,"sawtooth",0.05,70); setTimeout(()=>tone(320,0.12,"square",0.03,220),220); }
+  if(name==="hurt") tone(300,0.6,"sawtooth",0.12,60);
+  if(name==="spike"){ tone(1400,0.1,"square",0.045,420); setTimeout(()=>tone(190,0.16,"sawtooth",0.035,70),55); }
+  if(name==="jump") tone(240,0.12,"sine",0.04,520);
+  if(name==="land"){ tone(120,0.12,"triangle",0.05,60); setTimeout(()=>tone(80,0.1,"sine",0.03,45),70); }
+  if(name==="portal"){ [523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,0.3,"triangle",0.06),i*110)); }
+  if(name==="found"){ tone(90,0.9,"sawtooth",0.13,42); setTimeout(()=>tone(1400,0.18,"square",0.05,300),60);
+    setTimeout(()=>tone(180,0.7,"sine",0.08,55),180); }
+  if(name==="stare") tone(660,0.08,"sine",0.018,880);
+}
+
+/* 敌人脚步：音量随距离衰减，左右声道随方位；潜行时脚步更轻 */
+function footstep(m){
+  if(!soundOn||!audio) return;
+  const dx=m.x-player.x, dy=m.y-player.y;
+  const dist=Math.hypot(dx,dy);
+  if(dist>CONFIG.footstepDist) return;
+  const rel = Math.atan2(dy,dx) - player.ang;
+  const pan = clamp(Math.sin(Math.atan2(Math.sin(rel),Math.cos(rel)))/0.8, -1, 1);
+  const atten = Math.pow(1-dist/CONFIG.footstepDist, 1.6);
+  const t = audio.currentTime;
+
+  const o=audio.createOscillator(), g=audio.createGain();
+  o.type="sine";
+  o.frequency.setValueAtTime(100+Math.random()*20,t);
+  o.frequency.exponentialRampToValueAtTime(42,t+0.13);
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(0.26*atten,t+0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+0.19);
+  let out=g;
+  if(audio.createStereoPanner){ const p=audio.createStereoPanner(); p.pan.value=pan; g.connect(p); out=p; }
+  o.connect(g); out.connect(audio.destination);
+  o.start(t); o.stop(t+0.21);
+
+  try{
+    const len=Math.floor(audio.sampleRate*0.05);
+    const buf=audio.createBuffer(1,len,audio.sampleRate);
+    const dat=buf.getChannelData(0);
+    for(let i=0;i<len;i++) dat[i]=(Math.random()*2-1)*(1-i/len);
+    const ns=audio.createBufferSource(); ns.buffer=buf;
+    const nf=audio.createBiquadFilter(); nf.type="lowpass"; nf.frequency.value=800;
+    const ng=audio.createGain(); ng.gain.value=0.07*atten;
+    ns.connect(nf); nf.connect(ng); ng.connect(out); ns.start(t);
+  }catch(e){}
+}
+
+/* 怪物呼吸：带通噪声 + 吸气/呼气双峰包络，音量与声像随距离方位变化 */
+function breath(m){
+  if(!soundOn||!audio) return;
+  const dx=m.x-player.x, dy=m.y-player.y;
+  const dist=Math.hypot(dx,dy);
+  if(dist>CONFIG.breathDist) return;
+  const rel=Math.atan2(dy,dx)-player.ang;
+  const pan=clamp(Math.sin(Math.atan2(Math.sin(rel),Math.cos(rel)))/0.8,-1,1);
+  const atten=Math.pow(1-dist/CONFIG.breathDist,1.25);
+  const t=audio.currentTime;
+  const len=Math.floor(audio.sampleRate*0.85);
+  const buf=audio.createBuffer(1,len,audio.sampleRate);
+  const dat=buf.getChannelData(0);
+  for(let i=0;i<len;i++){
+    const p=i/len;
+    const env = p<0.42 ? Math.sin(Math.PI*p/0.42)
+              : (p>0.55 ? 0.7*Math.sin(Math.PI*(p-0.55)/0.45) : 0);
+    dat[i]=(Math.random()*2-1)*env;
+  }
+  const src=audio.createBufferSource(); src.buffer=buf;
+  const bp=audio.createBiquadFilter(); bp.type="bandpass";
+  bp.frequency.value=340+dist*42; bp.Q.value=1.4;
+  const g=audio.createGain(); g.gain.value=0.17*atten*(hiding?1.15:1);
+  src.connect(bp); bp.connect(g);
+  let out=g;
+  if(audio.createStereoPanner){ const p=audio.createStereoPanner(); p.pan.value=pan; g.connect(p); out=p; }
+  out.connect(audio.destination);
+  src.start(t);
+}
+
+/* 心跳：越近越快、越重；与画面红色脉动同步 */
+function heartbeat(dt, near){
+  if(!soundOn||!audio) return;
+  heartbeatT -= dt;
+  if(heartbeatT<=0){
+    const t=clamp((6-near)/6,0,1);
+    heartbeatT = CONFIG.heartBase - t*(CONFIG.heartBase-CONFIG.heartFast);
+    const v=0.045+0.11*t*t;
+    tone(58,0.13,"sine",v,38);
+    setTimeout(()=>tone(52,0.11,"sine",v*0.75,34),150);
+  }
+}
+
+/* ============ 渲染：第一人称光线投射 ============ */
+function render(){
+  // 跳跃视点抬升；落地瞬间轻微下沉，强化“蹬地—腾空—落地”的节奏
+  let eyeShift = jumpZ>0 ? Math.min(CONFIG.jumpView, jumpZ*CONFIG.jumpLift) : 0;
+  const landAge = now-landFxAt;
+  if(landAge>=0 && landAge<CONFIG.landFx){
+    const f=landAge/CONFIG.landFx;
+    eyeShift -= Math.sin(f*Math.PI)*11*(1-f);
+  }
+  const px=player.x, py=player.y;
+  const pm = new Map(); if(paintings) paintings.forEach(q=>pm.set(key(q.r,q.c),q)); // 墙格 → 画框
+  const dirX=Math.cos(player.ang), dirY=Math.sin(player.ang);
+  const planeLen=Math.tan(FOV/2);
+  const planeX=-dirY*planeLen, planeY=dirX*planeLen;
+  const th=THEMES[level-1], base=hexRgb(th.color);
+
+  // 天花板 / 地面：大堂为血红配黑，关卡为阴冷古堡
+  const bg=ctx.createLinearGradient(0,0,0,H);
+  if(inLobby){
+    bg.addColorStop(0,"#0a0003");
+    bg.addColorStop(0.48,"#26030a");
+    bg.addColorStop(0.52,"rgb(76,6,16)");
+    bg.addColorStop(1,"#0a0002");
+  } else {
+    bg.addColorStop(0,"#010205");
+    bg.addColorStop(0.48,"#04060c");
+    bg.addColorStop(0.52,"rgb("+(5+base.r*0.03|0)+","+(6+base.g*0.03|0)+","+(10+base.b*0.04|0)+")");
+    bg.addColorStop(1,"#010204");
+  }
+  ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
+
+  // 墙（DDA + 鱼眼校正）
+  const zbuf=new Float32Array(W);
+  for(let x=0;x<W;x++){
+    const cam=2*x/W-1;
+    const rayX=dirX+planeX*cam, rayY=dirY+planeY*cam;
+    let mapX=Math.floor(px), mapY=Math.floor(py);
+    const dX=Math.abs(1/rayX), dY=Math.abs(1/rayY);
+    let stepX,stepY,sideX,sideY;
+    if(rayX<0){ stepX=-1; sideX=(px-mapX)*dX; } else { stepX=1; sideX=(mapX+1-px)*dX; }
+    if(rayY<0){ stepY=-1; sideY=(py-mapY)*dY; } else { stepY=1; sideY=(mapY+1-py)*dY; }
+    let hit=0, side=0, guard=0, hitDoor=false, hitPaint=null;
+    while(!hit && guard++<64){
+      if(sideX<sideY){ sideX+=dX; mapX+=stepX; side=0; }
+      else{ sideY+=dY; mapY+=stepY; side=1; }
+      if(mapX<0||mapY<0||mapX>=MAZE_W||mapY>=MAZE_H){ hit=1; break; }
+      if(grid[mapY][mapX]!==0){
+        hit=1; hitDoor=(grid[mapY][mapX]===2);
+        const wallKey=key(mapY,mapX);
+        // 仅当射线命中的是画框/壁灯朝向的那一面，才把内饰贴到这面墙上
+        const q=pm.get(wallKey);
+        if(q && !hitDoor){
+          const forward = (side===0 ? stepX===-q.dc : stepY===-q.dr);
+          if(forward) hitPaint=q;
+        }
+      }
+    }
+    const dist=Math.max(side===0 ? sideX-dX : sideY-dY, 0.01);
+    zbuf[x]=dist;
+    const lineH=Math.floor(H/dist);
+    let y0=Math.floor(-lineH/2+H/2+eyeShift), y1=Math.floor(lineH/2+H/2+eyeShift);
+    const ds=Math.max(0,y0), de=Math.min(H-1,y1);
+    const warm = lampLight ? (lampLight[mapY]?.[mapX]||0) : 0;
+    const dg = (!inLobby && doorLight) ? (doorLight[mapY]?.[mapX]||0) : 0;
+    const gate = dg*(door.open?CONFIG.doorGlowOpen:CONFIG.doorGlowClosed)*(0.82+0.18*Math.sin(now/640));
+    const fog=clamp(1-dist/CONFIG.fogFar + warm*0.42 + gate*0.22,0.07,1);
+    const vary=((mapX*7+mapY*13)%5)*0.035;
+    const beam = flashlightOn ? (0.22 + 0.62*(1-Math.abs(cam))) : 0.82;
+    let wallXf = side===0 ? py+dist*rayY : px+dist*rayX;
+    wallXf -= Math.floor(wallXf);
+    const seam = (wallXf<0.035||wallXf>0.965) ? 0.72 : 1;
+    const shade=clamp((side===1?0.62:1)*(1-vary)*seam*(beam+warm*0.95+gate*0.38),0,1.85);
+    let rr,gg,bb;
+    if(hitDoor){
+      // 橡木门：木纹底 + 门缝里渗出的红光
+      const gr=68+Math.floor(wallXf*6);
+      rr=Math.floor((gr+22)*shade*fog+gate*118);
+      gg=Math.floor((gr*0.62)*shade*fog+gate*14);
+      bb=Math.floor((gr*0.34)*shade*fog+gate*22);
+    } else if(inLobby){
+      // 血红大堂：黑石墙被血色壁灯映照
+      const pulse=0.5+0.5*Math.sin(now/900+mapX*0.3+mapY*0.2);
+      rr=Math.floor((95+warm*62+pulse*16)*shade*fog+6);
+      gg=Math.floor((10+warm*12)*shade*fog+2);
+      bb=Math.floor((18+warm*9)*shade*fog+4);
+    } else {
+      // 古堡石砖：冷灰基底 + 壁灯暖色反射
+      const stone=58;
+      rr=Math.floor((stone+base.r*0.04+warm*34+gate*112)*shade*fog+3);
+      gg=Math.floor(Math.max(0,stone*0.99+base.g*0.04+warm*20-gate*26)*shade*fog+4);
+      bb=Math.floor(Math.max(0,stone*0.97+base.b*0.05+warm*6-gate*24)*shade*fog+7);
+    }
+    ctx.fillStyle="rgb("+rr+","+gg+","+bb+")";
+    ctx.fillRect(x,ds,1,de-ds+1);
+    if(de>ds){
+      if(hitDoor){
+        // 门板竖纹与中央门缝、把手
+        const plank=Math.max(9,lineH/22);
+        ctx.fillStyle="rgba(20,10,4,"+(0.28*fog).toFixed(3)+")";
+        for(let yy=ds; yy<de; yy+=plank) ctx.fillRect(x,yy,1,1);
+        if(wallXf>0.47&&wallXf<0.52){ ctx.fillStyle="rgba(10,6,2,"+(0.7*fog).toFixed(3)+")"; ctx.fillRect(x,ds,1,de-ds+1); }
+        if(wallXf>0.44&&wallXf<0.47 && Math.abs((ds+de)/2-H/2)<lineH*0.28){ ctx.fillStyle="#d8b25a"; ctx.fillRect(x,Math.floor((ds+de)/2),2,3); }
+      } else {
+        // 错缝石砖：水平灰缝 + 逐行错开的竖向缝
+        const bh=Math.max(8,lineH/9);
+        ctx.fillStyle="rgba(0,0,0,"+(0.32*fog).toFixed(3)+")";
+        for(let yy=ds; yy<de; yy+=bh) ctx.fillRect(x,yy,1,1);
+        ctx.fillStyle="rgba(0,0,0,"+(0.24*fog).toFixed(3)+")";
+        for(let yy=ds,row=0; yy<de; yy+=bh,row++){
+          const joint=(row%2===0)?0.5:0.02;
+          if(Math.abs(wallXf-joint)<0.026 || (row%2===1 && wallXf>0.98))
+            ctx.fillRect(x,yy,1,Math.min(bh,de-yy+1));
+        }
+        // 石壁上沿的浅色压线
+        ctx.fillStyle="rgba(214,190,150,"+(0.07*fog).toFixed(3)+")";
+        ctx.fillRect(x,ds+2,1,1);
+      }
+    }
+    const ea=hitDoor?"rgba(210,160,90,"+(0.5*fog).toFixed(3)+")"
+      :"rgba(214,180,116,"+clamp(0.18*fog+warm*0.4,0,0.75).toFixed(3)+")";
+    if(ds>0){ ctx.fillStyle=ea; ctx.fillRect(x,ds,1,2); }
+    if(de<H-1){ ctx.fillStyle=ea; ctx.fillRect(x,de-1,1,2); }
+
+    // 墙上画框：占墙面中央约 62% 宽 / 74% 高，贴纹理并随雾化变暗
+    if(hitPaint && wallXf>0.19 && wallXf<0.81){
+      const img = now<hitPaint.awakeUntil ? sprPaintingAwake : sprPainting;
+      const u=(wallXf-0.19)/0.62;                 // 0..1 画框横向
+      const texX=Math.floor(u*img.width);
+      const fh=lineH*0.74, fTop=Math.floor(H/2+eyeShift-fh/2);
+      const fds=Math.max(ds,fTop), fde=Math.min(de,Math.floor(fTop+fh));
+      if(fde>fds){
+        const v0=(fds-fTop)/fh, v1=(fde-fTop)/fh;
+        const sy0=Math.max(0,Math.floor(v0*img.height));
+        const sy1=Math.min(img.height,Math.ceil(v1*img.height));
+        if(sy1>sy0) ctx.drawImage(img,texX,sy0,1,sy1-sy0,x,fds,1,fde-fds+1);
+        // 距离雾 + 手电筒：画框随墙面一起变暗
+        const dim=clamp(0.28+0.62*fog*(flashlightOn?(0.35+0.65*(1-Math.abs(cam))):0.9),0,1);
+        ctx.fillStyle="rgba(0,0,0,"+(1-dim).toFixed(3)+")"; ctx.fillRect(x,fds,1,fde-fds+1);
+      }
+    }
+  }
+
+  // 精灵：碎片 / 传送门 / 怪物，按深度排序 + z-buffer 遮挡
+  const invDet=1/(planeX*dirY-dirX*planeY);
+  const list=[];
+  const pulse=0.86+0.14*Math.sin(now/180);
+  // 立体壁灯：独立精灵参与深度排序与 z-buffer 遮挡，不再贴墙面纹理
+  if(lamps && sprLamp) lamps.forEach(l=>{
+    const d=(l.cx-px)**2+(l.cy-py)**2;
+    if(d>CONFIG.viewShard*1.4) return;
+    list.push({x:l.cx,y:l.cy,img:sprLamp,scale:CONFIG.lampScale,
+      float:CONFIG.lampLift, alpha:clamp(1.2-Math.sqrt(d)/CONFIG.fogFar,0.14,1),
+      tint:inLobby?"rgba(255,20,40,":null, d});
+  });
+  if(inLobby){
+    // 大堂：三扇选关传送门（未开放的有锁链），不放碎片/怪物/陷阱
+    lobbyPortals.forEach((p,i)=>{
+      const d=(p.c+0.5-px)**2+(p.r+0.5-py)**2;
+      if(d>CONFIG.viewPortal*2) return;
+      list.push({x:p.c+0.5,y:p.r+0.5,img:sprLobbyPortals[i],
+        scale:1.34,float:0.06,alpha:1,d});
+    });
+  } else {
+    shards.forEach(k=>{ const [r,c]=k.split(",").map(Number);
+      const d=(c+0.5-px)**2+(r+0.5-py)**2; if(d>CONFIG.viewShard) return;
+      list.push({x:c+0.5,y:r+0.5,img:sprSmall,scale:0.52,float:0.42,alpha:pulse,d}); });
+    // 陷阱尖刺：rise=0 完全隐形；靠近时从地面裁剪着弹出
+    traps.forEach(t=>{
+      if(t.rise<=0.02) return;
+      const d=(t.c+0.5-px)**2+(t.r+0.5-py)**2; if(d>CONFIG.viewShard) return;
+      list.push({x:t.c+0.5,y:t.r+0.5,img:sprTrap,scale:CONFIG.trapSpriteScale,
+        float:t.rise-1, emerge:true, alpha:0.88, d}); });
+    // 躲藏柜：藏身时不渲染自身柜体（否则贴脸），其余时候作为场景实体
+    if(!hiding) hideSpots.forEach(h=>{
+      const d=(h.c+0.5-px)**2+(h.r+0.5-py)**2; if(d>CONFIG.viewShard*1.4) return;
+      list.push({x:h.c+0.5,y:h.r+0.5,img:sprLocker,scale:0.86,float:0,alpha:1,d}); });
+    (function(){ const d=(portal.c+0.5-px)**2+(portal.r+0.5-py)**2;
+      if(d<CONFIG.viewPortal) list.push({x:portal.c+0.5,y:portal.r+0.5,
+        img:portal.active?sprPortalOn:sprPortalOff,scale:0.95,float:0.16,alpha:1,d}); })();
+    monsters.forEach(m=>{ const d=(m.x-px)**2+(m.y-py)**2;
+      if(d>CONFIG.viewMonster) return;
+      const rsx=m.x-px, rsy=m.y-py;
+      const rtx=invDet*(dirY*rsx-dirX*rsy), rty=invDet*(-planeY*rsx+planeX*rsy);
+      const inBeam = rty>0 && Math.abs(rtx/rty)<0.55;
+      // 按怪物朝向与玩家方位的夹角选视角：正面/侧面/背面
+      const toPlayer=Math.atan2(py-m.y,px-m.x);
+      const rel=Math.abs(Math.atan2(Math.sin(m.ang-toPlayer),Math.cos(m.ang-toPlayer)));
+      const face = rel<1.05 ? "front" : rel>2.1 ? "back" : "side";
+      const set = now<m.stunUntil ? sprMonStun : sprMon;
+      list.push({x:m.x,y:m.y,img:set[face],
+        scale:inBeam?0.92:0.85,float:0,alpha:1,d}); });
+  }
+  list.sort((a,b)=>b.d-a.d);
+
+  for(const s of list){
+    const sx=s.x-px, sy=s.y-py;
+    const tx=invDet*(dirY*sx-dirX*sy);
+    const ty=invDet*(-planeY*sx+planeX*sy);
+    if(ty<=0.12) continue;
+    const screenX=Math.floor((W/2)*(1+tx/ty));
+    const h=Math.abs(Math.floor((H/ty)*s.scale));
+    if(h<2) continue;
+    const groundY=H/2 + H/(2*ty) + eyeShift;
+    const y0=Math.floor(groundY - h - (s.float||0)*h);
+    const x0=Math.floor(screenX-h/2);
+    // 从地面长出：只画地面线以上的部分，尖刺尖端先钻出，随 rise 逐段升起
+    let dh=h, sh=s.img.height;
+    if(s.emerge){
+      const visible=groundY-y0;
+      if(visible<=1) continue;
+      if(visible<h){ dh=visible; sh=Math.max(1,Math.floor(s.img.height*visible/h)); }
+    }
+    ctx.globalAlpha=s.alpha;
+    const xs=Math.max(0,x0), xe=Math.min(W-1,x0+h);
+    for(let stripe=xs;stripe<=xe;stripe++){
+      if(ty>=zbuf[stripe]) continue;
+      const texX=Math.floor((stripe-x0)/h*s.img.width);
+      if(texX<0||texX>=s.img.width) continue;
+      ctx.drawImage(s.img,texX,0,1,sh,stripe,y0,1,dh);
+      if(s.tint){
+        ctx.fillStyle=s.tint+clamp(0.22*(1-Math.sqrt(s.d)/CONFIG.fogFar),0,0.22).toFixed(3)+")";
+        ctx.fillRect(stripe,y0,1,dh);
+      }
+    }
+  }
+  ctx.globalAlpha=1;
+
+  // 壁灯的实时烛光：在屏幕空间为可见灯位叠加暖色光晕，随距离衰减、随时间闪烁
+  if(lamps && lamps.length){
+    ctx.save(); ctx.globalCompositeOperation="lighter";
+    for(const l of lamps){
+      const sx=l.cx-px, sy=l.cy-py;
+      if(sx*sx+sy*sy>CONFIG.lampView) continue;
+      const tx=invDet*(dirY*sx-dirX*sy), ty=invDet*(-planeY*sx+planeX*sy);
+      if(ty<=0.2 || ty>10) continue;
+      const screenX=Math.floor((W/2)*(1+tx/ty));
+      if(screenX<0 || screenX>=W || ty>=zbuf[screenX]) continue;
+      const flick=0.86+0.14*Math.sin(now/170+l.phase);
+      const ly=H/2+eyeShift-H*0.17/ty;
+      const rad=clamp(H*0.5/ty,20,230);
+      const a=(0.17+0.11*flick)*clamp(1-ty/11,0,1);
+      const g=ctx.createRadialGradient(screenX,ly,1,screenX,ly,rad);
+      if(inLobby){
+        g.addColorStop(0,"rgba(255,72,80,"+a.toFixed(3)+")");
+        g.addColorStop(0.45,"rgba(220,20,40,"+(a*0.4).toFixed(3)+")");
+        g.addColorStop(1,"rgba(120,0,10,0)");
+      } else {
+        g.addColorStop(0,"rgba(255,202,124,"+a.toFixed(3)+")");
+        g.addColorStop(0.45,"rgba(255,142,48,"+(a*0.36).toFixed(3)+")");
+        g.addColorStop(1,"rgba(255,100,0,0)");
+      }
+      ctx.fillStyle=g;
+      ctx.fillRect(screenX-rad,ly-rad,rad*2,rad*2);
+    }
+    ctx.restore();
+  }
+
+  // 密室门口红光：门缝向外泼出的血色光晕 + 地面光池，缓慢脉动
+  if(!inLobby && doorLight){
+    const sx=door.c+0.5-px, sy=door.r+0.5-py;
+    if(sx*sx+sy*sy<CONFIG.doorGlowView){
+      const tx=invDet*(dirY*sx-dirX*sy), ty=invDet*(-planeY*sx+planeX*sy);
+      if(ty>0.25 && ty<13){
+        const screenX=Math.floor((W/2)*(1+tx/ty));
+        // 只有当门前没有更近的墙遮挡时才叠加光晕
+        if(screenX>=0 && screenX<W && zbuf[screenX]>=ty-0.35){
+          const pulse=0.78+0.22*Math.sin(now/640);
+          const strength=(door.open?CONFIG.doorGlowOpen:CONFIG.doorGlowClosed)*pulse*clamp(1-ty/14,0,1);
+          const rad=clamp(H*0.82/ty,44,400);
+          const cy=H/2+eyeShift-H*0.06/ty;
+          ctx.save(); ctx.globalCompositeOperation="lighter";
+          const g=ctx.createRadialGradient(screenX,cy,1,screenX,cy,rad);
+          g.addColorStop(0,"rgba(255,58,72,"+(0.24*strength).toFixed(3)+")");
+          g.addColorStop(0.4,"rgba(210,16,38,"+(0.13*strength).toFixed(3)+")");
+          g.addColorStop(1,"rgba(90,0,12,0)");
+          ctx.fillStyle=g; ctx.fillRect(screenX-rad,cy-rad,rad*2,rad*2);
+          // 地面光池：压扁的椭圆，顺着走廊向外漫开
+          const gy=H/2+eyeShift+H/(2*ty);
+          ctx.translate(screenX,gy); ctx.scale(1,0.38);
+          const g2=ctx.createRadialGradient(0,0,2,0,0,rad*0.95);
+          g2.addColorStop(0,"rgba(255,40,56,"+(0.20*strength).toFixed(3)+")");
+          g2.addColorStop(0.55,"rgba(180,10,30,"+(0.09*strength).toFixed(3)+")");
+          g2.addColorStop(1,"rgba(80,0,10,0)");
+          ctx.fillStyle=g2; ctx.fillRect(-rad,-rad,rad*2,rad*2);
+          ctx.restore();
+        }
+      }
+    }
+  }
+
+  // 手电筒光晕：古堡里只保留极弱的冷色补光，主要照明来自壁灯
+  if(flashlightOn){
+    ctx.save(); ctx.globalCompositeOperation="lighter";
+    const g=ctx.createRadialGradient(W/2,H/2,8,W/2,H/2,W*0.62);
+    g.addColorStop(0,"rgba(150,185,235,0.08)");
+    g.addColorStop(0.55,"rgba(90,130,190,0.025)");
+    g.addColorStop(1,"rgba(0,0,0,0)");
+    ctx.fillStyle=g; ctx.fillRect(0,0,W,H); ctx.restore();
+  }
+  if(now<slowUntil){ ctx.fillStyle="rgba(90,190,255,0.10)"; ctx.fillRect(0,0,W,H); }
+  if(now<invulnUntil && state==="playing"){
+    ctx.fillStyle="rgba(255,60,90,0.05)"; ctx.fillRect(0,0,W,H);
+  }
+  // 心跳红晕：从画面边缘向内压，强度随距离变化
+  if(dangerLevel>0.12){
+    const pulse=0.5+0.5*Math.sin(dangerPulse);
+    const g=ctx.createRadialGradient(W/2,H/2,H*0.22,W/2,H/2,W*0.62);
+    g.addColorStop(0,"rgba(0,0,0,0)");
+    g.addColorStop(1,"rgba(255,0,40,"+(dangerLevel*(0.16+0.22*pulse)).toFixed(3)+")");
+    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  }
+
+  // 跳跃动感：空中的竖向速度线 + 起跳/落地的地面冲击尘环
+  if(!onGround && jumpZ>0){
+    const speed=clamp(Math.abs(jumpVel)/CONFIG.jumpV,0,1);
+    ctx.save();
+    for(let i=0;i<18;i++){
+      const xx=(i*73+Math.floor(now/24))%W;
+      const yy=(i*97+now*0.9)%(H*0.66)+H*0.14;
+      ctx.fillStyle="rgba(236,222,198,"+(0.06+0.14*speed).toFixed(3)+")";
+      ctx.fillRect(xx,yy,1,18+34*speed);
+    }
+    ctx.restore();
+  }
+  const jAge=now-jumpFxAt, lAge=now-landFxAt;
+  if((jAge>=0 && jAge<CONFIG.jumpFx) || (lAge>=0 && lAge<CONFIG.landFx)){
+    const takeoff=(jAge>=0 && jAge<CONFIG.jumpFx);
+    const age=takeoff?jAge:lAge, dur=takeoff?CONFIG.jumpFx:CONFIG.landFx;
+    const f=clamp(age/dur,0,1), rad=36+f*170;
+    ctx.save(); ctx.globalCompositeOperation="lighter";
+    const g=ctx.createRadialGradient(W/2,H*0.92,3,W/2,H*0.92,rad);
+    g.addColorStop(0,"rgba(238,208,160,"+(0.30*(1-f)).toFixed(3)+")");
+    g.addColorStop(0.55,"rgba(190,140,96,"+(0.14*(1-f)).toFixed(3)+")");
+    g.addColorStop(1,"rgba(120,80,50,0)");
+    ctx.fillStyle=g; ctx.fillRect(W/2-rad,H*0.92-rad,rad*2,rad*2);
+    // 冲击飞散的尘粒
+    for(let i=0;i<16;i++){
+      const a=i/16*Math.PI*2+0.4;
+      const d=rad*(0.5+0.5*((i*37)%13)/13);
+      ctx.fillStyle="rgba(236,210,170,"+(0.22*(1-f)).toFixed(3)+")";
+      ctx.fillRect(W/2+Math.cos(a)*d, H*0.92+Math.sin(a)*d*0.35, 2, 2);
+    }
+    ctx.restore();
+  }
+
+  // 屏幕空间尘埃
+  ctx.save();
+  for(const d of dust){
+    d.y -= d.v*0.016;
+    if(d.y < -2){ d.y=H+2; d.x=Math.random()*W; }
+    const a=0.05+0.11*(0.5+0.5*Math.sin(now/500+d.ph));
+    ctx.fillStyle="rgba(236,206,158,"+a.toFixed(3)+")";
+    ctx.fillRect(d.x+Math.sin(now/700+d.ph)*5, d.y, d.s, d.s);
+  }
+  ctx.restore();
+
+  // 画框注视进度条：屏幕顶部中央，越接近 3 秒越红、越醒目
+  if(state==="playing" && stareTarget && stareTarget.stare>0){
+    const frac=clamp(stareTarget.stare/CONFIG.paintStare,0,1);
+    const bw=200, bx=(W-bw)/2, by=16;
+    ctx.save();
+    ctx.fillStyle="rgba(8,4,10,0.72)"; roundRect(ctx,bx-8,by-6,bw+16,30,6); ctx.fill();
+    ctx.font="bold 12px 'Microsoft YaHei',sans-serif"; ctx.textAlign="center";
+    ctx.fillStyle=frac>0.7?"#ff3b3b":"#ffb3b3";
+    ctx.fillText("👁 画中人正在注视你 · 移开视线！",W/2,by+6);
+    ctx.fillStyle="rgba(255,255,255,0.12)"; ctx.fillRect(bx,by+12,bw,6);
+    const g=ctx.createLinearGradient(bx,0,bx+bw,0);
+    g.addColorStop(0,"#ffcc55"); g.addColorStop(1,"#ff2020");
+    ctx.fillStyle=g; ctx.fillRect(bx,by+12,bw*frac,6);
+    ctx.restore();
+  }
+
+  drawHideOverlay();  // 躲藏：柜门缝隙视野（先画，保证小地图在上面）
+  drawMinimap();
+}
+
+/* 躲藏时的柜门缝隙视野 */
+function drawHideOverlay(){
+  if(!hiding) return;
+  const gap=168;
+  const side=(W-gap)/2;
+  ctx.fillStyle="rgba(2,3,8,0.97)";
+  ctx.fillRect(0,0,side,H); ctx.fillRect(W-side,0,side,H);
+  // 缝隙边缘的木质柜门
+  ctx.fillStyle="rgba(84,58,40,0.85)";
+  ctx.fillRect(side-6,0,6,H); ctx.fillRect(W-side,0,6,H);
+  ctx.fillStyle="rgba(140,104,72,0.35)";
+  for(let y=0;y<H;y+=26) ctx.fillRect(side-6,y,6,1);
+  ctx.fillStyle="rgba(140,104,72,0.35)";
+  for(let y=0;y<H;y+=26) ctx.fillRect(W-side,y,6,1);
+  ctx.font="13px 'Microsoft YaHei',sans-serif"; ctx.textAlign="center";
+  ctx.fillStyle="rgba(160,220,255,0.9)";
+  ctx.fillText("躲藏中 · 别出声 · E 离开",W/2,H-58);
+}
+
+/* ============ 左上角小地图 ============ */
+function drawMinimap(){
+  const mm=5, ox=14, oy=14, mw=MAZE_W*mm, mh=MAZE_H*mm;
+  ctx.save();
+  ctx.fillStyle="rgba(2,4,12,.74)";
+  roundRect(ctx,ox-7,oy-24,mw+14,mh+31,8); ctx.fill();
+  ctx.strokeStyle="rgba(255,255,255,.16)"; ctx.lineWidth=1; ctx.stroke();
+  ctx.fillStyle=inLobby?"rgba(255,150,160,.9)":"rgba(190,205,240,.75)";
+  ctx.font="10px 'Segoe UI',sans-serif";
+  ctx.textAlign="left"; ctx.fillText(inLobby?"大堂 / LOBBY":"MAP / 地图",ox,oy-9);
+
+  // 战争迷雾：只绘制已经探索过的格子，未探索区域留黑
+  for(let r=0;r<MAZE_H;r++) for(let c=0;c<MAZE_W;c++){
+    if(!explored || !explored[r][c]) continue;
+    const cell=grid[r][c];
+    if(cell===2) ctx.fillStyle=door.open?"rgba(216,178,90,.9)":"rgba(210,130,60,.95)";
+    else ctx.fillStyle=isWall(r,c)
+      ? (inLobby?"rgba(180,40,60,.32)":"rgba(150,132,102,.28)")
+      : "rgba(18,26,48,.62)";
+    ctx.fillRect(ox+c*mm,oy+r*mm,mm,mm);
+  }
+  // 壁灯：已探索后显示为暖黄小点，提示长廊曾有光源
+  if(lamps) lamps.forEach(l=>{
+    if(explored && !explored[l.r][l.c]) return;
+    ctx.fillStyle="rgba(255,196,110,.82)";
+    ctx.fillRect(ox+l.c*mm+1,oy+l.r*mm+1,mm-2,mm-2);
+  });
+  if(inLobby) lobbyPortals.forEach(p=>{
+    ctx.fillStyle=p.unlocked?"rgba(255,80,90,.98)":"rgba(110,100,112,.9)";
+    ctx.fillRect(ox+p.c*mm-1,oy+p.r*mm-1,mm+2,mm+2);
+    ctx.fillStyle="#fff"; ctx.font="bold 8px sans-serif"; ctx.textAlign="center";
+    ctx.fillText(String(p.level),ox+p.c*mm+mm/2,oy+p.r*mm+mm-0.5);
+  });
+  // 碎片：仅在已探索的角落显示为醒目亮点
+  ctx.fillStyle="rgba(200,245,255,.98)";
+  shards.forEach(k=>{ const [r,c]=k.split(",").map(Number);
+    if(explored && explored[r][c]) ctx.fillRect(ox+c*mm+1,oy+r*mm+1,4,4); });
+  // 墙上画框：已探索后显示金色小点，觉醒变红
+  if(paintings) paintings.forEach(q=>{
+    if(explored && !explored[q.r][q.c]) return;
+    ctx.fillStyle = now<q.awakeUntil ? "rgba(255,50,50,.95)" : "rgba(232,200,116,.9)";
+    ctx.fillRect(ox+q.c*mm+1,oy+q.r*mm+1,mm-2,mm-2);
+  });
+  // 陷阱不在地图上显示：靠近时的尖刺弹出就是唯一预警
+  // 躲藏点：绿色衣柜图标（已探索后可见）
+  hideSpots.forEach(h=>{
+    if(explored && !explored[h.r][h.c]) return;
+    const x0=ox+h.c*mm, y0=oy+h.r*mm;
+    ctx.fillStyle="rgba(125,255,176,.85)"; ctx.fillRect(x0+1,y0+0.5,mm-2,mm-1);
+    ctx.fillStyle="rgba(10,30,20,.85)"; ctx.fillRect(x0+mm/2-0.5,y0+1,1,mm-2); // 双开门缝
+  });
+  // 传送门：探索到出口后才显示，不再暴露怪物位置（大堂传送门单独绘制）
+  if(!inLobby && explored && explored[portal.r] && explored[portal.r][portal.c]){
+    ctx.fillStyle=portal.active?"#9ff":"#5b6680";
+    ctx.fillRect(ox+portal.c*mm-1,oy+portal.r*mm-1,mm+2,mm+2);
+  }
+  ctx.save();
+  ctx.translate(ox+player.x*mm, oy+player.y*mm); ctx.rotate(player.ang);
+  ctx.fillStyle=hiding?"#7dffb0":"#fff";
+  ctx.beginPath(); ctx.moveTo(6,0); ctx.lineTo(-4,3.4); ctx.lineTo(-4,-3.4); ctx.closePath(); ctx.fill();
+  ctx.restore();
+  ctx.restore();
+}
+
+/* ============ UI ============ */
+function show(id){ document.getElementById(id).classList.remove("hidden"); }
+function hide(id){ document.getElementById(id).classList.add("hidden"); }
+function updateHUD(){
+  document.getElementById("hScore").textContent = score;
+  document.getElementById("hLevel").textContent = inLobby?"大堂":level+"/"+THEMES.length;
+  document.getElementById("hShard").textContent = inLobby?"—":collected+"/"+totalShards;
+  const hpf=document.getElementById("hpFill"), hpt=document.getElementById("hpText");
+  if(hpf){
+    const pct=clamp(hp/CONFIG.hpMax,0,1)*100;
+    hpf.style.width=pct+"%";
+    hpf.style.background = pct>60 ? "linear-gradient(90deg,#ff2b4d,#ff7a6b)"
+      : pct>30 ? "linear-gradient(90deg,#ff8f3b,#ffcf5b)" : "linear-gradient(90deg,#ff2b4d,#ff0033)";
+    hpt.textContent=Math.round(hp);
+    hpt.style.color = pct>60 ? "#ff8a8a" : pct>30 ? "#ffcf5b" : "#ff4d6d";
+  }
+  const cb=document.getElementById("comboBox");
+  if(combo>=2){ cb.style.display="flex";
+    document.getElementById("hCombo").textContent = "×"+combo+" ("+Math.min(1+(combo-1)*0.5,CONFIG.comboMaxMult).toFixed(1)+"倍)";
+  } else cb.style.display="none";
+  // E 键标签交给 updatePoseHUD 每帧按上下文更新
+}
+function updatePoseHUD(){
+  const el=document.getElementById("hPose");
+  const label = hiding?"藏身":pose==="run"?"快跑":pose==="sneak"?"潜行":pose==="walk"?"行走":"静止";
+  const col = hiding?"#7dffb0":pose==="run"?"#ff6b6b":pose==="sneak"?"#6fe3a0":"#9cf";
+  el.textContent=label; el.style.color=col;
+  const bar=document.getElementById("barNoise");
+  bar.style.background=col;
+  bar.style.width=(clamp(noise/CONFIG.noiseRun,0,1)*100)+"%";
+  // E 键的当前含义：大堂进入传送门 / 藏身中出柜 / 门口开门 / 衣柜旁藏身
+  const dl=document.getElementById("doorLab");
+  if(dl){
+    if(inLobby){
+      const near=lobbyPortals.find(p=>Math.hypot(p.c+0.5-player.x,p.r+0.5-player.y)<=1.8);
+      dl.textContent=near?(near.unlocked?"进入第"+near.level+"关":"第"+near.level+"关未开放"):"走向传送门";
+    }
+    else if(hiding) dl.textContent="出柜";
+    else if(Math.hypot(door.c+0.5-player.x,door.r+0.5-player.y)<=1.7) dl.textContent=door.open?"关门":"开门";
+    else if(hideSpots.some(h=>Math.hypot(h.c+0.5-player.x,h.r+0.5-player.y)<CONFIG.hideUseDist)) dl.textContent="藏身";
+    else dl.textContent="互动";
+  }
+}
+function showLevelIntro(){
+  const th=THEMES[level-1];
+  document.getElementById("lvTag").textContent=th.tag;
+  document.getElementById("lvName").textContent=th.name;
+  document.getElementById("lvDesc").textContent=th.desc;
+  show("ovLevel"); state="level";
+}
+function startGame(){
+  initAudio(); level=1; score=0; scoreAtLevelStart=0; lives=1; maxCombo=0; unlockedLevel=1;
+  enterLobby();
+}
+function nextLevel(){ hide("ovLevel"); state="playing"; lastT=performance.now(); lockPointer(); }
+let lastPauseToggle = 0;
+function togglePause(){
+  const t = performance.now();
+  if(t - lastPauseToggle < 250) return;
+  lastPauseToggle = t;
+  if(state==="playing"){ state="paused"; show("ovPause"); mouseDX=0; unlockPointer(); }
+  else if(state==="paused"){ hide("ovPause"); state="playing"; lastT=performance.now(); lockPointer(); }
+}
+
+/* ============ 主循环 ============ */
+function loop(t){
+  requestAnimationFrame(loop);
+  const dt=clamp((t-lastT)/1000,0,0.05); lastT=t; now=t;
+  if(state==="dead" && deathTimer && now>=deathTimer) respawn(); // 血量耗尽：自动回到出生点重开本关
+  let near=99;
+  if(state==="lobby"){
+    updatePlayer(dt);
+    checkLobbyPortals(false);           // 走进传送门自动选关
+    if(state==="lobby") updatePoseHUD();
+    document.getElementById("danger").style.opacity="0";
+  }
+  if(state==="playing"){
+    const oldCell=Math.floor(player.y)*MAZE_W+Math.floor(player.x);
+    updatePlayer(dt);
+    const newCell=Math.floor(player.y)*MAZE_W+Math.floor(player.x);
+    if(newCell!==oldCell) distField=buildDist(Math.floor(player.y),Math.floor(player.x));
+    monsters.forEach(m=>updateMonster(m,dt));
+    updatePaintings(dt);   // 画框注视 → 三秒被发现
+    // 呼吸计时
+    monsters.forEach(m=>{
+      m.breathT -= dt;
+      if(m.breathT<=0){ m.breathT=CONFIG.breathStep+Math.random()*0.5; if(now>=m.stunUntil) breath(m); }
+    });
+    // 抓捕（躲藏时免疫）：扣满 100 血直接死亡
+    if(!hiding){
+      for(const m of monsters){
+        if(now<m.stunUntil || now<invulnUntil) continue;
+        if(Math.hypot(m.x-player.x, m.y-player.y)<CONFIG.catchDist){ hurt(CONFIG.catchDamage, "被抓住！"); break; }
+      }
+    }
+    monsters.forEach(m=>{ if(now>=m.stunUntil) near=Math.min(near,Math.hypot(m.x-player.x,m.y-player.y)); });
+    dangerLevel = near<6 ? clamp((6-near)/6,0,1) : 0;
+    dangerPulse += dt*(2.2+dangerLevel*4);
+    const pulse=0.5+0.5*Math.sin(dangerPulse);
+    document.getElementById("danger").style.opacity =
+      hiding ? "0" : String(dangerLevel*(0.18+0.32*pulse).toFixed(3));
+    heartbeat(dt, near);
+    updatePoseHUD();
+    document.getElementById("barSlow").style.width=(clamp(1-(slowReady-now)/CONFIG.slowCooldown,0,1)*100)+"%";
+  }
+  render();
+  if(flashMsg){
+    flashMsg.t-=dt*1000;
+    if(flashMsg.t>0){
+      ctx.save(); ctx.globalAlpha=clamp(flashMsg.t/600,0,1);
+      ctx.font="bold 18px 'Microsoft YaHei',sans-serif"; ctx.textAlign="center";
+      ctx.fillStyle=flashMsg.color; ctx.shadowColor=flashMsg.color; ctx.shadowBlur=12;
+      ctx.fillText(flashMsg.text,W/2,H-24); ctx.restore();
+    } else flashMsg=null;
+  }
+}
+
+/* ============ 输入 ============ */
+window.addEventListener("keydown",e=>{
+  const k=e.key.toLowerCase();
+  if(["arrowup","arrowdown","arrowleft","arrowright"," ","w","a","s","d","e","r","f","shift","control"].includes(k)) e.preventDefault();
+  keysDown.add(k);
+  if(!e.repeat){
+    if(k===" ") tryJump();
+    if(k==="e") interact();
+    if(k==="r") doSlow();
+    if(k==="f"){ flashlightOn=!flashlightOn; flash(flashlightOn?"手电筒 开":"手电筒 关","#9cf"); }
+    if(k==="p"||k==="escape") togglePause();
+  }
+});
+window.addEventListener("keyup",e=>keysDown.delete(e.key.toLowerCase()));
+window.addEventListener("blur",()=>keysDown.clear());
+
+cv.addEventListener("click",()=>{ if((state==="playing"||state==="lobby") && !mouseLocked) lockPointer(); });
+document.addEventListener("pointerlockchange",()=>{
+  const wasLocked = mouseLocked;
+  mouseLocked = (document.pointerLockElement === cv);
+  if(!mouseLocked) mouseDX = 0;
+  if(wasLocked && !mouseLocked && state==="playing") togglePause();
+});
+document.addEventListener("mousemove",e=>{
+  if(mouseLocked && (state==="playing"||state==="lobby")) mouseDX += (e.movementX||0);
+});
+document.querySelectorAll("#touch .pad button").forEach(b=>{
+  const k=b.dataset.key;
+  const on=e=>{ e.preventDefault(); keysDown.add(k); if(b.setPointerCapture) try{b.setPointerCapture(e.pointerId);}catch(_){} };
+  const off=e=>{ if(e) e.preventDefault(); keysDown.delete(k); };
+  b.addEventListener("pointerdown",on); b.addEventListener("pointerup",off);
+  b.addEventListener("pointercancel",off); b.addEventListener("pointerleave",off);
+});
+function holdBtn(id,k){
+  const b=document.getElementById(id);
+  const on=e=>{ e.preventDefault(); keysDown.add(k); if(b.setPointerCapture) try{b.setPointerCapture(e.pointerId);}catch(_){} };
+  const off=e=>{ if(e) e.preventDefault(); keysDown.delete(k); };
+  b.addEventListener("pointerdown",on); b.addEventListener("pointerup",off);
+  b.addEventListener("pointercancel",off); b.addEventListener("pointerleave",off);
+}
+holdBtn("tRun","trun"); holdBtn("tSneak","tsneak");
+document.getElementById("tJump").addEventListener("pointerdown",e=>{e.preventDefault();tryJump();});
+document.getElementById("tInteract").addEventListener("pointerdown",e=>{e.preventDefault();interact();});
+document.getElementById("tSlow").addEventListener("pointerdown",e=>{e.preventDefault();doSlow();});
+
+document.getElementById("btnStart").addEventListener("click",startGame);
+document.getElementById("btnNextLevel").addEventListener("click",nextLevel);
+document.getElementById("btnResume").addEventListener("click",()=>{hide("ovPause");state="playing";lastT=performance.now();lockPointer();});
+document.getElementById("btnRespawn").addEventListener("click",respawn);
+document.getElementById("btnRestart").addEventListener("click",enterLobby);
+document.getElementById("soundBtn").addEventListener("click",()=>{
+  soundOn=!soundOn; document.getElementById("soundBtn").textContent=soundOn?"🔊 音效":"🔇 静音";
+});
+
+/* ============ 启动 ============ */
+enterLobby();               // 初始即进入可自由移动的血红大堂
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
