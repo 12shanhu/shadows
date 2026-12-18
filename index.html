@@ -5,15 +5,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>暗影古堡 · SHADOW CASTLE（第一人称 · 恐怖潜行）</title>
-<!-- Shadow Castle v6.4.1 · 2026-12-10 · full source sync -->
 <style>
   :root{ --accent:#c8a45c; --bg:#030307; }
   *{ box-sizing:border-box; margin:0; padding:0; }
   html,body{ width:100%; height:100%; background:var(--bg); color:#e8ecff;
     font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif; overflow:hidden;
     -webkit-tap-highlight-color:transparent; }
-  #app{ width:100%; height:100%; display:flex; align-items:center; justify-content:center; padding:10px; }
-  #wrap{ width:min(94vw, 820px); position:relative; }
+  #app{ width:100%; height:100%; padding:0; }
+  #wrap{ width:100%; height:100%; display:flex; flex-direction:column; position:relative; }
 
   /* HUD */
   #hud{ display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center;
@@ -37,9 +36,10 @@
   #soundBtn{ cursor:pointer; user-select:none; border:1px solid #ffffff2a; border-radius:6px; padding:3px 8px; color:#cfd6ff; }
   #soundBtn:hover{ background:#ffffff12; }
 
-  /* Stage */
-  #stage{ position:relative; width:100%; aspect-ratio:8/5; border-radius:12px; overflow:hidden;
-    border:1px solid #ffffff1a; box-shadow:0 0 60px #000a, inset 0 0 40px #0008; }
+  /* Stage：全屏铺满，HUD 悬浮其上 */
+  #stage{ position:relative; width:100%; flex:1 1 auto; min-height:0; overflow:hidden; }
+  #hud{ position:absolute; z-index:6; top:10px; left:10px; right:10px; margin:0;
+    background:linear-gradient(180deg,#0d1224e8,#080b16e0); backdrop-filter:blur(6px); }
   canvas{ display:block; width:100%; height:100%; image-rendering:auto; }
   #scan{ position:absolute; inset:0; pointer-events:none; opacity:.22;
     background:repeating-linear-gradient(0deg,#0000 0px,#0000 2px,#000 3px,#000 4px); mix-blend-mode:multiply; }
@@ -50,9 +50,20 @@
 
   /* Overlays */
   .overlay{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center;
-    justify-content:center; text-align:center; gap:14px; padding:24px;
+    justify-content:center; text-align:center; gap:14px; padding:24px; overflow:auto;
     background:radial-gradient(ellipse at center,#0a0f22ee,#02030acc); backdrop-filter:blur(3px); }
   .overlay.hidden{ display:none; }
+  #ovTitle{ background:radial-gradient(ellipse at center,#1a040acc,#050001e8); }
+  .menu-frame{ width:min(700px,94%); padding:26px 30px; border:1px solid #c8a45c55; border-radius:14px;
+    background:linear-gradient(180deg,#120a10ee,#07060ce0); box-shadow:0 0 60px #000c, inset 0 0 40px #ff3b3b12;
+    position:relative; display:flex; flex-direction:column; align-items:center; gap:12px; }
+  .menu-frame::before,.menu-frame::after{ content:""; position:absolute; width:22px; height:22px; border:2px solid var(--accent); }
+  .menu-frame::before{ top:-1px; left:-1px; border-right:none; border-bottom:none; border-radius:14px 0 0 0; }
+  .menu-frame::after{ bottom:-1px; right:-1px; border-left:none; border-top:none; border-radius:0 0 14px 0; }
+  .menu-en{ font-size:12px; letter-spacing:8px; color:#8a93b8; margin-top:-6px; }
+  .menu-divider{ width:100%; height:1px; background:linear-gradient(90deg,#0000,#c8a45c88,#0000); }
+  .menu-keys{ font-size:11px; color:#8a93b8; line-height:1.9; }
+  .menu-foot{ font-size:11px; color:#6b7396; letter-spacing:1px; }
   .title{ font-size:clamp(28px,6vw,52px); font-weight:800; letter-spacing:4px;
     color:#fff; text-shadow:0 0 18px var(--accent),0 0 40px var(--accent); }
   .sub{ font-size:12px; letter-spacing:6px; color:var(--accent); text-transform:uppercase; }
@@ -89,10 +100,10 @@
     <div class="item"><span class="lab">分数</span><b id="hScore">0</b></div>
     <div class="item" id="hpWrap"><span class="lab">生命</span>
       <div class="hpbar"><i id="hpFill"></i></div><span id="hpText">100</span></div>
-    <div class="item"><span class="lab">碎片</span><b id="hShard">—</b></div>
+    <div class="item"><span class="lab" id="hShardLab">碎片</span><b id="hShard">—</b></div>
     <div class="item" id="comboBox" style="display:none"><span class="lab">连击</span><b id="hCombo" style="color:#ffd166">×2</b></div>
     <div class="grow"></div>
-    <div class="skill"><span class="key">W/S</span><span class="lab">前后</span><span class="key">A/D</span><span class="lab">平移</span><span class="key">SHIFT</span><span class="lab">快跑</span><span class="key">CTRL</span><span class="lab">潜行</span></div>
+    <div class="skill"><span class="key">W/S</span><span class="lab">前后</span><span class="key">A/D</span><span class="lab">平移</span><span class="key">鼠标</span><span class="lab">转向</span><span class="key">SHIFT</span><span class="lab">冲刺</span></div>
     <div class="skill"><span class="lab" id="hPoseLab">姿态</span><b id="hPose" style="color:#9cf">行走</b><div class="bar"><i id="barNoise"></i></div></div>
     <div class="skill"><span class="key">R</span><span class="lab">缓速</span><div class="bar"><i id="barSlow" style="background:#7ec8ff"></i></div></div>
     <div class="skill"><span class="key">E</span><span class="lab" id="doorLab">互动</span></div>
@@ -104,17 +115,17 @@
     <canvas id="cv"></canvas>
     <div id="scan"></div><div id="vig"></div><div id="danger"></div>
 
-    <div id="ovTitle" class="overlay hidden">
-      <div class="sub">FIRST PERSON · A CASTLE OF SHADOWS</div>
-      <div class="title">暗影古堡</div>
-      <div class="desc">你从古堡地窖一间<b style="color:#d8b25a">上锁的密室</b>醒来，走到橡木门前按 <b style="color:#ffd166">E 开门</b>，踏入被烛火照不亮的石砌回廊。<br>
-        大堂里有<b style="color:#ff6b7a">三扇传送门</b>，目前仅第一关开放；每关收集<b style="color:#9ff">二十块灵魂碎片</b>开启出口。你有<b style="color:#fff">100 点生命</b>：陷阱<b style="color:#ff6b6b">毫无标记地藏在地面下</b>，走到两格半内就会弹出，踩中扣 <b style="color:#ff6b6b">25 点</b>；被怪物抓住直接扣 <b style="color:#ff6b6b">100 点</b>。血量耗尽后<b style="color:#e8c874">回到出生密室，本关重新开始</b>。<br>
-        古堡长廊两侧挂着<b style="color:#ffcf87">西式铁艺壁灯</b>，烛焰摇曳，照亮石砖却照不完黑暗；墙上还挂着<b style="color:#e8c874">怪物的肖像画框</b>，若正面凝视同一幅画<b style="color:#ff6b6b">超过三秒</b>，画中人就会睁眼发现你的位置并惊动所有怪物。<br>
-        按住 <b style="color:#ff8a8a">Shift 快跑</b>声响巨大，按住 <b style="color:#9ff">Ctrl 静步潜行</b>可避开听觉；<b style="color:#ffb3b3">呼吸声</b>与<b style="color:#ffb3b3">心跳</b>会告诉你它有多近；靠近<b style="color:#7dffb0">衣柜</b>按 <b style="color:#fff">E 藏身</b>，<b style="color:#fff">空格跳跃</b>可以从弹出的尖刺上方越过。</div>
-      <div class="keys"><b style="color:#cfd6ff">鼠标移动 = 转向（点画面锁定，ESC 解锁）</b><br>
-        <kbd>W/S</kbd> 前进后退　<kbd>A/D</kbd> 左右平移　<kbd>Shift</kbd> 快跑　<kbd>Ctrl</kbd> 潜行<br>
-        <kbd>E</kbd> 互动（开门 / 藏身 / 出柜）　<kbd>空格</kbd> 跳跃　<kbd>F</kbd> 手电筒　<kbd>R</kbd> 缓速　<kbd>P</kbd> 暂停</div>
-      <div class="btn" id="btnStart">进入古堡</div>
+    <div id="ovTitle" class="overlay">
+      <div class="menu-frame">
+        <div class="sub">FIRST PERSON · A CASTLE OF SHADOWS</div>
+        <div class="title">暗影古堡</div>
+        <div class="menu-en">SHADOW CASTLE</div>
+        <div class="menu-divider"></div>
+        <div class="btn" id="btnStart">踏入古堡</div>
+        <div class="menu-keys"><b style="color:#cfd6ff">鼠标转向（点画面锁定，ESC 解锁；中键 180° 急回头）</b>　<kbd>W/S</kbd> 前后　<kbd>A/D</kbd> 平移　<kbd>Shift</kbd> 冲刺　<kbd>Ctrl</kbd> 潜行<br>
+          <kbd>E</kbd> 互动（开门 / 藏身）　<kbd>空格</kbd> 跳跃　<kbd>F</kbd> 手电筒　<kbd>R</kbd> 缓速　<kbd>P</kbd> 暂停</div>
+        <div class="menu-foot">走到传送门即开始游戏 · 每块碎片都会让怪物更快并循声追来</div>
+      </div>
     </div>
 
     <div id="ovLevel" class="overlay hidden">
@@ -169,27 +180,30 @@ const MAZE_W = 29, MAZE_H = 29;   // 扩大后的迷宫（原 21×21）
 const MID_C = Math.floor(MAZE_W/2), MID_R = Math.floor(MAZE_H/2); // 中轴列/行
 const PORTAL_POS = { r:1, c:MID_C };
 const PLAYER_SPAWN = { c:MID_C, r:MAZE_H-3 };  // 出生房间中央
-const W = 800, H = 500;                  // 第一人称视口（宽屏）
+let W = 1600, H = 900;                   // 第一人称视口：随窗口与像素比动态计算（见 resizeCanvas）
 const FOV = 70*Math.PI/180;             // 70° 视野：更开阔的走廊观感
 const DIRVEC = { up:[-1,0], down:[1,0], left:[0,-1], right:[0,1] };
 const THEMES = [
   { name:"地窖 · 血眼仆从",   tag:"CHAPTER 1 — THE DUNGEON",       color:"#ff3b3b", style:"monkey",
     desc:"红眼仆从提着利刃在石砌回廊游荡。放慢脚步，别让它听见你。", count:2, wander:0.22 },
   { name:"钟楼 · 幽影修女",   tag:"CHAPTER 2 — THE BELL TOWER",    color:"#b06bff", style:"agatha",
-    desc:"黑眼空洞的修女在钟楼阴影里徘徊。她几乎不出声，只有呼吸散在烛火间。", count:3, wander:0.16 },
-  { name:"长廊 · 黄金守望者", tag:"CHAPTER 3 — THE GOLDEN GALLERY", color:"#ffcc33", style:"watcher",
-    desc:"金色面具的守望者从不动眼。穿过挂满画像的长廊，别让它们听见你的鞋跟。", count:3, wander:0.12 }
+    desc:"披着黑纱的修女在钟楼阴影里徘徊，猩红的瞳孔藏在空洞眼窝深处。墙上画框彼此相通——她能借画框瞬移，从你背后的画里现身；凝视画框超过三秒，等于把位置交给她。", count:3, wander:0.16, ability:"blink" },
+  { name:"回廊 · 石化雕像", tag:"CHAPTER 3 — THE STONE GAZER", color:"#b9b2a4", style:"statue",
+    desc:"四座空地各供一件圣物。雕像只在你移开目光的瞬间移动——盯住它，它便是石头；一旦移开视线或背过身，它已在你身后。", count:1, wander:0, ability:"gaze" }
 ];
 
-const PLAYER_SPEED  = 5.0;   // 常规行走（格/秒）
-const RUN_SPEED     = 7.6;   // 按住 Shift 快跑
+const PLAYER_SPEED  = 5.0;   // WASD 常规移动速度（格/秒）
+const RUN_SPEED     = 7.6;   // 按住 Shift 冲刺
 const SNEAK_SPEED   = 2.3;   // 按住 Ctrl 静步潜行
-const MONSTER_SPEED = lv => 2.45 + lv*0.22; // 2.67 / 2.89 / 3.11 / 3.33，均慢于行走
+const MONSTER_SPEED = lv => 2.45 + lv*0.22; // 基础速度，随碎片收集数递增
 
 // 平衡参数集中管理
 const CONFIG = {
+  // 第一人称视点高度（格）：0.5 为墙高中点，抬高后能看到更多地面与前方通路
+  eyeHeight:0.68,
   invulnStart:1200, invulnRespawn:1800, invulnHide:900,
-  shardStun:1200, shardCount:20,
+  // 黑暗欺骗机制：每拿一块碎片，尖叫惊动全部怪物并让它们永久提速
+  shardAlertTime:3900, shardRagePerShard:0.02, shardRageCap:0.42, shardCount:20,
   shardScore:300, clearBonus:1000,
   catchDist:0.55, footstepDist:11,
   // 血条：100 满血，陷阱 -25，被怪物抓住 -100 直接死亡，耗尽回出生密室重开本关
@@ -203,6 +217,8 @@ const CONFIG = {
   // 音频
   footstepStep:0.85, breathStep:1.55, breathDist:13,
   fogFar:12, heartBase:1.15, heartFast:0.42,
+  // 关卡封顶与暗化：石质天花板投射 + 整体压暗，消除露天感、强化封闭地窖压迫感
+  ceiling:true, wallStone:50, ceilingStone:40, levelDarkness:0.16,
   // 连击：每关 20 片，窗口适当放宽
   comboWindow:4200, comboStep:1, comboMaxMult:2,
   // 技能
@@ -214,24 +230,43 @@ const CONFIG = {
   // 血红大堂：三扇传送门，初始仅第一关开放
   lobbyPortalCount:3, lobbyPortalRow:7, lobbyPortalCols:[9,14,19],
   // 西式壁灯：关卡每条长廊都有灯；大堂更稀疏，只留少量壁灯烘托血红氛围
-  lampSpacing:3, lobbyLampSpacing:8, lampRadius:3.2, lampFalloff:0.70, lampView:76,
+  lampSpacing:3, lobbyLampSpacing:8, lampRadius:3.2, lampFalloff:0.70, lampView:56,
   // 壁灯为独立 3D 实体：紧贴墙面、有碰撞体积、以精灵渲染并参与 z-buffer 遮挡
-  lampOffset:0.56, lampCollider:0.11, lampScale:0.70, lampLift:0.26,
+  lampOffset:0.56, lampCollider:0.055, lampScale:0.50, lampLift:0.16,
   // 出生密室门口：血色诡光向外漫射，开门时骤然增强
   doorGlowRadius:4.2, doorGlowFalloff:0.92, doorGlowView:150,
   doorGlowClosed:0.42, doorGlowOpen:1,
   // 墙上画框：内饰 + 注视超过 3 秒被发现
   paintCount:lv=>7+lv*2, paintStare:3000, paintDist:5.5, paintAng:0.62,
   paintAlertMul:1.8, paintCool:9000,
+  // 第二关幽影修女专属：借画框瞬移。失去视线后延迟从画框包抄，凝视暴露时立即现身
+  nunBlinkDelay:2600, nunBlinkCooldown:7000, nunBlinkMinDist:3.0, nunBlinkMaxDist:9.0,
+  // 第三关石化雕像（SCP-173 式）：直视冻结 / 移开视线极速扑来。移速略高于主角疾跑 7.6。
+  relicCount:4, clearingRadius:2, gazeHalfAngle:0.62, gazeRange:11.5,
+  statueSpeed:8.9, gazeGrace:110, statueCatchDist:0.62,
   dustCount:70,
   viewShard:225, viewPortal:256, viewMonster:324
 };
 
 const cv = document.getElementById("cv");
-cv.width = W; cv.height = H;
 const ctx = cv.getContext("2d");
+// 按窗口尺寸与设备像素比自适应渲染分辨率；逐列光线投射成本随 W 线性增长，设上限保帧率
+function resizeCanvas(){
+  const stage = document.getElementById("stage");
+  const cssW = stage.clientWidth  || window.innerWidth  || 1280;
+  const cssH = stage.clientHeight || window.innerHeight || 720;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const cap = 2200; // 渲染列数上限，避免超高分辨率下逐列计算掉帧
+  let nw = Math.max(480, Math.round(cssW*dpr));
+  if(nw>cap){ nw=cap; }
+  const nh = Math.max(300, Math.round(nw*cssH/cssW));
+  W = nw; H = nh;
+  cv.width = W; cv.height = H;
+}
+resizeCanvas();
 
 let grid, shards, portal, distField, hideSpots, traps, paintings, lamps, lampLight, doorLight;
+let clearings = [];                    // 第三关四座空地：每处一件圣物（{r,c} 中心）
 let explored;                          // 战争迷雾：记录已探索的格子
 const door = { r:MAZE_H-5, c:MID_C, open:false }; // 出生房间唯一的门（格子值 2 表示关闭）
 let player, monsters, spawnCells;
@@ -255,7 +290,7 @@ const keysDown = new Set();
 let mouseLocked = false;
 let mouseDX = 0;
 const MOUSE_SENS = 0.0026;
-let targetAng = 0;             // 平滑跟随的目标朝向（仅由鼠标驱动）
+let targetAng = 0;             // 平滑跟随的目标朝向（鼠标驱动，中键可 180° 急转身）
 let moveVel = 0;               // 前进速度（格/秒），带惯性
 let strafeVel = 0;             // 左右平移速度（格/秒），带惯性
 let jumpZ = 0, jumpVel = 0, onGround = true;  // 跳跃高度/垂直速度/是否落地
@@ -271,7 +306,7 @@ function unlockPointer(){
   if(document.pointerLockElement) { try{ document.exitPointerLock(); }catch(e){} }
 }
 
-let sprSmall, sprMon, sprMonStun, sprPortalOn, sprPortalOff, sprLocker, sprTrap, sprPainting, sprPaintingAwake, sprLamp;
+let sprSmall, sprMon, sprMonStun, sprPortalOn, sprPortalOff, sprLocker, sprTrap, sprPainting, sprPaintingAwake, sprLamp, sprRelic;
 
 /* ============ 工具 ============ */
 function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
@@ -415,8 +450,478 @@ function makeGlow(color, R){
   return s;
 }
 
+/* 第三关圣物：悬浮的黄金圣杯/圣骸，带暖金光晕，置于四座空地中央 */
+function makeRelic(){
+  const s=document.createElement("canvas"); s.width=s.height=128;
+  const x=s.getContext("2d"); const cx=64;
+  // 地面光晕投影
+  x.save(); x.shadowColor="#ffcf6b"; x.shadowBlur=26; x.globalAlpha=0.5;
+  x.fillStyle="rgba(255,190,80,.30)"; x.beginPath(); x.ellipse(cx,104,30,10,0,0,7); x.fill(); x.restore();
+  // 暖金辉光
+  const g=x.createRadialGradient(cx,66,3,cx,66,54);
+  g.addColorStop(0,"rgba(255,224,150,.55)"); g.addColorStop(0.5,"rgba(255,180,70,.18)"); g.addColorStop(1,"rgba(255,160,60,0)");
+  x.fillStyle=g; x.fillRect(0,0,128,128);
+  // 圣杯主体：杯身 + 杯柄 + 底座，金色体积渐变
+  const gold=x.createLinearGradient(cx-16,0,cx+16,0);
+  gold.addColorStop(0,"#7a4e12"); gold.addColorStop(0.35,"#f6cf72"); gold.addColorStop(0.55,"#fff0b8"); gold.addColorStop(0.8,"#d59b34"); gold.addColorStop(1,"#6b4210");
+  x.fillStyle=gold; x.strokeStyle="#3a2408"; x.lineWidth=2;
+  // 杯身
+  x.beginPath(); x.moveTo(cx-18,50); x.lineTo(cx+18,50); x.lineTo(cx+10,76); x.quadraticCurveTo(cx,84,cx-10,76); x.closePath(); x.fill(); x.stroke();
+  // 杯口内暗金
+  x.fillStyle="#5a3a0e"; x.beginPath(); x.ellipse(cx,50,18,5,0,0,7); x.fill();
+  x.fillStyle="rgba(255,230,150,.65)"; x.beginPath(); x.ellipse(cx,50,14,3,0,0,7); x.fill();
+  // 杯柄与底座
+  x.fillStyle=gold; x.fillRect(cx-3,80,6,12);
+  x.beginPath(); x.ellipse(cx,94,16,5,0,0,7); x.fill();
+  // 顶端悬浮圣光结晶
+  x.save(); x.shadowColor="#fff3c0"; x.shadowBlur=18;
+  x.fillStyle="rgba(255,246,206,.95)"; x.beginPath();
+  x.moveTo(cx,18); x.lineTo(cx+7,32); x.lineTo(cx,46); x.lineTo(cx-7,32); x.closePath(); x.fill(); x.restore();
+  return s;
+}
+
+/* ===== 第三关 SCP-173 风格「石化雕像」：粗糙混凝土人形，锈红污渍，无表情空洞脸 =====
+   三个视角(front/side/back)预渲染；stunned(被缓速)时转冷蓝。 */
+function makeSCP173(style, color, stunned, view){
+  view = view || "front";
+  const S=160, cx=80;
+  const s=document.createElement("canvas"); s.width=s.height=S;
+  const x=s.getContext("2d");
+  // 混凝土色板（脏污的灰褐水泥，非惨白）
+  const stone   = stunned ? "#4d6b74" : "#77736a";
+  const stoneLt = stunned ? "#7d9ba5" : "#9a958a";
+  const stoneDk = stunned ? "#233a43" : "#403c35";
+  const crack   = stunned ? "#142c36" : "#2a261f";
+  const rust    = stunned ? "#265a66" : "#5e1c12";   // 锈红污渍（暗沉）
+  // 确定性伪随机：裂纹/斑点每次一致，便于实拍复现
+  let seed=17321; const rnd=()=>{ seed=(Math.imul(seed,1103515245)+12345)&0x7fffffff; return seed/0x7fffffff; };
+  // 地面投影
+  x.save(); x.globalAlpha=stunned?0.22:0.5; x.fillStyle="#000";
+  x.beginPath(); x.ellipse(cx,150,34,9,0,0,7); x.fill(); x.restore();
+  // 冷/暖辉光（保持微弱，避免雕像被洗成惨白）
+  x.save(); x.shadowColor=stunned?"#7fd0e0":"rgba(120,112,96,.45)"; x.shadowBlur=stunned?14:6;
+  x.globalAlpha=stunned?0.2:0.06; x.fillStyle=stunned?"#7fd0e0":"#8a8578";
+  x.beginPath(); x.ellipse(cx,84,26,60,0,0,7); x.fill(); x.restore();
+
+  // 粗糙混凝土渐变填充辅助
+  const bodyGrad=x.createLinearGradient(cx-24,0,cx+24,0);
+  bodyGrad.addColorStop(0,stoneDk); bodyGrad.addColorStop(0.32,stone);
+  bodyGrad.addColorStop(0.52,stoneLt); bodyGrad.addColorStop(0.78,stone); bodyGrad.addColorStop(1,stoneDk);
+  // 躯干（细长的雕像身材）
+  x.fillStyle=bodyGrad; x.strokeStyle="rgba(0,0,0,.55)"; x.lineWidth=1.5;
+  x.beginPath();
+  x.moveTo(cx-14,60); x.lineTo(cx-17,104); x.lineTo(cx-12,118);
+  x.lineTo(cx+12,118); x.lineTo(cx+17,104); x.lineTo(cx+14,60); x.closePath(); x.fill(); x.stroke();
+  // 骨盆/腿
+  x.beginPath(); x.moveTo(cx-12,116); x.lineTo(cx-9,150); x.lineTo(cx-2,150); x.lineTo(cx-2,118); x.closePath(); x.fill();
+  x.beginPath(); x.moveTo(cx+12,116); x.lineTo(cx+9,150); x.lineTo(cx+2,150); x.lineTo(cx+2,118); x.closePath(); x.fill();
+  // 手臂：垂在身侧，略前伸（冲刺姿态）
+  const armSwing = stunned?0:1;
+  x.lineCap="round";
+  x.strokeStyle=stoneDk; x.lineWidth=10;
+  x.beginPath(); x.moveTo(cx-14,66); x.lineTo(cx-20,96); x.lineTo(cx-18+armSwing*4,120); x.stroke();
+  x.beginPath(); x.moveTo(cx+14,66); x.lineTo(cx+20,96); x.lineTo(cx+18-armSwing*4,120); x.stroke();
+  x.strokeStyle=stone; x.lineWidth=6;
+  x.beginPath(); x.moveTo(cx-14,66); x.lineTo(cx-20,96); x.lineTo(cx-18+armSwing*4,120); x.stroke();
+  x.beginPath(); x.moveTo(cx+14,66); x.lineTo(cx+20,96); x.lineTo(cx+18-armSwing*4,120); x.stroke();
+  // 头部：无颈、略前倾的水泥头颅
+  const hr=view==="side"?19:21;
+  const hg=x.createRadialGradient(cx-8,28,3,cx,40,30);
+  hg.addColorStop(0,stoneLt); hg.addColorStop(0.55,stone); hg.addColorStop(1,stoneDk);
+  x.fillStyle=hg; x.strokeStyle="rgba(0,0,0,.5)"; x.lineWidth=1.5;
+  x.beginPath(); x.ellipse(cx,40,hr,26,0,0,7); x.fill(); x.stroke();
+
+  // 混凝土纹理：确定性斑点与裂纹
+  x.save(); x.globalAlpha=0.5;
+  for(let i=0;i<46;i++){
+    const px=cx-18+rnd()*36, py=18+rnd()*130;
+    x.fillStyle=rnd()<0.5?stoneDk:stoneLt;
+    x.fillRect(px,py,1+rnd()*2,1+rnd()*2);
+  }
+  x.strokeStyle=crack; x.lineWidth=1;
+  for(let i=0;i<7;i++){
+    let px=cx-16+rnd()*32, py=62+rnd()*54;
+    x.beginPath(); x.moveTo(px,py);
+    for(let k=0;k<3;k++){ px+=(rnd()-0.5)*10; py+=6+rnd()*8; x.lineTo(px,py); }
+    x.stroke();
+  }
+  x.restore();
+
+  // 面部：SCP-173 标志性的无表情灰脸——锈红污渍从眼窝向下流淌，空洞无高光，嘴部一条暗裂
+  if(view==="front"){
+    // 眼窝：深陷黑凹 + 不规则锈红流痕（不是圆形亮眼）
+    x.save();
+    [[cx-8,38],[cx+8,38]].forEach(([ex,ey])=>{
+      const eg=x.createRadialGradient(ex,ey,0.5,ex,ey,8);
+      eg.addColorStop(0,"#0d0b09"); eg.addColorStop(1,"rgba(13,11,9,0)");
+      x.fillStyle=eg; x.beginPath(); x.ellipse(ex,ey,7,8,0,0,7); x.fill();
+    });
+    x.globalAlpha=stunned?0.35:0.72; x.fillStyle=rust;
+    // 左眼下方锈痕（滴落）
+    x.beginPath(); x.moveTo(cx-12,35); x.lineTo(cx-4,35); x.lineTo(cx-6,44);
+    x.lineTo(cx-9,52); x.lineTo(cx-11,44); x.closePath(); x.fill();
+    // 右眼下方锈痕
+    x.beginPath(); x.moveTo(cx+12,35); x.lineTo(cx+4,35); x.lineTo(cx+6,43);
+    x.lineTo(cx+8,49); x.lineTo(cx+10,42); x.closePath(); x.fill();
+    // 嘴部：细长暗裂，锈蚀渗出（无唇形、无笑意）
+    x.fillStyle="#0d0b09"; x.fillRect(cx-6,54,12,2.4);
+    x.fillStyle=rust; x.fillRect(cx-5,56,10,1.4);
+    x.restore();
+    // 瞳孔位置仅留极淡凹点，杜绝圆亮眼
+    x.fillStyle="rgba(8,7,6,.75)";
+    x.beginPath(); x.ellipse(cx-8,38,1.8,2.4,0,0,7); x.fill();
+    x.beginPath(); x.ellipse(cx+8,38,1.8,2.4,0,0,7); x.fill();
+  } else if(view==="side"){
+    x.save();
+    const eg=x.createRadialGradient(cx+9,38,0.5,cx+9,38,7);
+    eg.addColorStop(0,"#0d0b09"); eg.addColorStop(1,"rgba(13,11,9,0)");
+    x.fillStyle=eg; x.beginPath(); x.ellipse(cx+9,38,6,7,0,0,7); x.fill();
+    x.globalAlpha=stunned?0.35:0.7; x.fillStyle=rust;
+    x.beginPath(); x.moveTo(cx+6,35); x.lineTo(cx+13,35); x.lineTo(cx+11,48); x.lineTo(cx+8,44); x.closePath(); x.fill();
+    x.restore();
+    // 鼻梁轮廓
+    x.strokeStyle=stoneDk; x.lineWidth=2;
+    x.beginPath(); x.moveTo(cx+hr-4,34); x.lineTo(cx+hr+3,46); x.lineTo(cx+hr-4,49); x.stroke();
+  } else {
+    // 背面：脊柱线与横向裂纹，无脸
+    x.strokeStyle=crack; x.lineWidth=2.6;
+    x.beginPath(); x.moveTo(cx,20); x.lineTo(cx,58); x.stroke();
+    for(let i=0;i<4;i++){ const yy=26+i*8;
+      x.beginPath(); x.moveTo(cx-10,yy); x.lineTo(cx+10,yy+2); x.stroke(); }
+  }
+  return s;
+}
+
 /* 立体人形怪物：柱体/球体渐变塑造体积，多视角(正面/侧面/背面)，四章主题各异，保留眩晕态 */
+/* ============ 写实电影风怪物精灵 ============
+   第一关「血眼仆从」与第二关「幽影修女 Valak」采用写实画法：
+   骨骼起伏 + 皮肤噪点/皲裂 + 硬侧光明暗 + 湿润眼球高光，取代原来的卡通圆润造型。
+   保持 160x160 画布、正/侧/背三视角与 stunned 冷色状态，供 raycasting 精灵遮挡使用。 */
+function makeCinematicMonster(style, color, stunned, view){
+  view = view || "front";
+  const S=160, cx=80;
+  const s=document.createElement("canvas"); s.width=s.height=S;
+  const x=s.getContext("2d");
+  const nun = style==="agatha";                       // 修女（Valak）走惨白皲裂路线
+  // 确定性伪随机：纹理每次生成一致，便于精灵对比与实拍复现
+  let seed = (nun?173:421) + style.length*97;
+  const rnd=()=>{ seed=(Math.imul(seed,1103515245)+12345)&0x7fffffff; return seed/0x7fffffff; };
+  function shade(hex,a){
+    const n=parseInt(hex.slice(1),16);
+    let r=(n>>16)&255,g=(n>>8)&255,b=n&255;
+    if(a>=0){ r+=(255-r)*a; g+=(255-g)*a; b+=(255-b)*a; }
+    else { r*=(1+a); g*=(1+a); b*=(1+a); }
+    return "rgb("+(r|0)+","+(g|0)+","+(b|0)+")";
+  }
+  const rg=hexRgb(color);
+  const C=(a)=>"rgba("+rg.r+","+rg.g+","+rg.b+","+a+")";
+  // 写实色板：stunned 时整体冷蓝（被缓速的幽灵态）
+  const skin    = stunned ? "#a8c9d2" : nun ? "#c8c3b5" : "#9c9a84";
+  const skinLit = stunned ? "#e2f2f5" : nun ? "#e8e2d2" : "#c2bca4";
+  const skinDrk = stunned ? "#3a5b66" : nun ? "#554e40" : "#3e3a2c";
+  const cloth   = stunned ? "#23414c" : "#070609";
+  const clothLt = stunned ? "#3c6472" : "#221d28";
+  const blood   = stunned ? "#4a7f8e" : "#5a0a10";
+  const eyeLum  = stunned ? "#bfe9ff" : nun ? "#7a5a20" : "#a8120c";
+
+  // 地面投影（写实：软椭圆 + 更深的接触点）
+  x.save(); x.globalAlpha=stunned?0.22:0.5;
+  const sh=x.createRadialGradient(cx,150,2,cx,150,40);
+  sh.addColorStop(0,"rgba(0,0,0,.9)"); sh.addColorStop(1,"rgba(0,0,0,0)");
+  x.fillStyle=sh; x.beginPath(); x.ellipse(cx,150,40,11,0,0,7); x.fill(); x.restore();
+  // 极弱的环境轮廓光（暗示主题色，不做卡通光晕）
+  x.save(); x.globalCompositeOperation="lighter"; x.globalAlpha=stunned?0.10:0.08;
+  const rim=x.createRadialGradient(cx,78,20,cx,78,66);
+  rim.addColorStop(0,C(0)); rim.addColorStop(1,C(0.5));
+  x.fillStyle=rim; x.beginPath(); x.ellipse(cx,80,32,64,0,0,7); x.fill(); x.restore();
+
+  // 肢体：骨骼渐变的圆柱，带黑描边（写实的体积感）
+  function limb(x1,y1,x2,y2,w,base){
+    x.save(); x.lineCap="round"; x.lineJoin="round";
+    x.strokeStyle="rgba(0,0,0,.9)"; x.lineWidth=w+3;
+    x.beginPath(); x.moveTo(x1,y1); x.lineTo(x2,y2); x.stroke();
+    const g=x.createLinearGradient(x1-w,y1-8,x1+w,y1+8);
+    g.addColorStop(0,shade(base,-0.62)); g.addColorStop(0.34,shade(base,0.10));
+    g.addColorStop(0.56,shade(base,-0.06)); g.addColorStop(1,shade(base,-0.66));
+    x.strokeStyle=g; x.lineWidth=w;
+    x.beginPath(); x.moveTo(x1,y1); x.lineTo(x2,y2); x.stroke(); x.restore();
+  }
+  const tw = view==="side"?20:27;
+  // 腿：修女被黑袍遮住大半，仆从露出瘦骨裤腿
+  if(nun){
+    const rgRobe=x.createLinearGradient(cx-tw,96,cx+tw,96);
+    rgRobe.addColorStop(0,"#000"); rgRobe.addColorStop(0.4,clothLt);
+    rgRobe.addColorStop(0.62,cloth); rgRobe.addColorStop(1,"#000");
+    x.fillStyle=rgRobe;
+    x.beginPath(); x.moveTo(cx-tw*0.8,96); x.lineTo(cx+tw*0.8,96);
+    x.lineTo(cx+tw*2.2,148); x.lineTo(cx-tw*2.2,148); x.closePath(); x.fill();
+    // 袍摆竖向褶皱（明暗交替）
+    x.strokeStyle="rgba(0,0,0,.6)"; x.lineWidth=2.6;
+    for(let i=-3;i<=3;i++){ x.beginPath(); x.moveTo(cx+i*tw*0.42,98);
+      x.quadraticCurveTo(cx+i*tw*0.55,124,cx+i*tw*0.92,146); x.stroke(); }
+    x.strokeStyle="rgba(190,185,205,.14)"; x.lineWidth=1.4;
+    for(let i=-2;i<=2;i++){ x.beginPath(); x.moveTo(cx+i*tw*0.5+3,100);
+      x.lineTo(cx+i*tw*0.86+4,144); x.stroke(); }
+    // 撕裂的袍角
+    x.fillStyle="#000";
+    for(let i=0;i<8;i++){ const px=cx-tw*2.1+i*tw*0.54;
+      x.beginPath(); x.moveTo(px,148); x.lineTo(px+tw*0.34,148);
+      x.lineTo(px+tw*0.17,139+((i*11)%9)); x.closePath(); x.fill(); }
+  } else {
+    limb(cx-8,100,cx-13,128,10,skinDrk);
+    limb(cx-13,128,cx-17,147,9,skinDrk);
+    limb(cx+8,100,cx+13,128,10,skinDrk);
+    limb(cx+13,128,cx+17,147,9,skinDrk);
+    // 破烂裤腿与骨节
+    x.strokeStyle="rgba(20,16,12,.85)"; x.lineWidth=3;
+    x.beginPath(); x.moveTo(cx-18,120); x.lineTo(cx-9,122); x.moveTo(cx+18,120); x.lineTo(cx+9,122); x.stroke();
+    x.fillStyle="#0b0908";
+    x.beginPath(); x.ellipse(cx-20,148,11,4,-0.12,0,7); x.ellipse(cx+20,148,11,4,0.12,0,7); x.fill();
+  }
+
+  // 躯干：硬侧光渐变（左上受光、右下入影），肋骨/锁骨起伏
+  const tg=x.createLinearGradient(cx-tw,60,cx+tw,104);
+  tg.addColorStop(0,shade(skinLit,-0.02)); tg.addColorStop(0.32,shade(skin,0.02));
+  tg.addColorStop(0.6,shade(skin,-0.34)); tg.addColorStop(1,shade(skin,-0.72));
+  x.fillStyle=tg;
+  x.beginPath(); x.moveTo(cx-tw*0.55,60); x.lineTo(cx+tw*0.55,60);
+  x.lineTo(cx+tw*0.92,102); x.lineTo(cx-tw*0.92,102); x.closePath(); x.fill();
+  if(!nun){ // 仆从：不对称的肋骨起伏与枯瘦胸廓（笔触不规则，不做等距条纹）
+    for(let i=0;i<5;i++){ const yy=68+i*7+((i*3)%3);
+      x.strokeStyle="rgba(28,20,14,"+(0.28+rnd()*0.26).toFixed(2)+")"; x.lineWidth=1.4+rnd()*1.6;
+      x.beginPath(); x.moveTo(cx-tw*0.68,yy);
+      x.bezierCurveTo(cx-tw*0.3,yy+4,cx-tw*0.1,yy-2,cx+tw*0.1,yy+3);
+      x.bezierCurveTo(cx+tw*0.4,yy+6,cx+tw*0.6,yy,cx+tw*0.7,yy+2); x.stroke(); }
+    // 锁骨高光：断续而非整条
+    x.strokeStyle="rgba(255,245,220,.14)"; x.lineWidth=1.5;
+    x.beginPath(); x.moveTo(cx-tw*0.5,63); x.quadraticCurveTo(cx-tw*0.2,66,cx,64);
+    x.moveTo(cx+tw*0.12,64); x.quadraticCurveTo(cx+tw*0.4,66,cx+tw*0.5,63); x.stroke();
+    // 胸骨凹沟阴影
+    x.strokeStyle="rgba(20,14,10,.4)"; x.lineWidth=2;
+    x.beginPath(); x.moveTo(cx,70); x.lineTo(cx,98); x.stroke();
+  }
+  // 颈：深陷阴影
+  x.fillStyle="rgba(0,0,0,.5)"; x.beginPath(); x.ellipse(cx,62,11,5,0,0,7); x.fill();
+
+  // 手臂：修女苍白细长垂于袍侧；仆从细长扭曲、骨节外突
+  if(view!=="side"){
+    limb(cx-tw*0.6,66,cx-tw*1.18,96, nun?7:6, skin);
+    limb(cx-tw*1.18,96,cx-tw*1.32,124, nun?6:5, skin);
+    limb(cx+tw*0.6,66,cx+tw*1.18,96, nun?7:6, skin);
+    limb(cx+tw*1.18,96,cx+tw*1.32,124, nun?6:5, skin);
+  } else {
+    limb(cx+tw*0.4,66,cx+tw*1.05,96,8,skin);
+    limb(cx+tw*1.05,96,cx+tw*1.15,124,7,skin);
+  }
+  // 手：修女纤细苍白；仆从焦黑长爪
+  x.save(); x.strokeStyle=nun?shade(skinLit,-0.12):"#241c18"; x.lineWidth=nun?2.2:2.6; x.lineCap="round";
+  const hands = view==="side" ? [[cx+tw*1.15,124,1]]
+              : [[cx-tw*1.32,124,-1],[cx+tw*1.32,124,1]];
+  hands.forEach(a=>{ for(let k=-1;k<=1;k++){
+    x.beginPath(); x.moveTo(a[0],a[1]);
+    x.lineTo(a[0]+a[2]*(nun?5:7)+k*4, a[1]+(nun?13:18)+Math.abs(k)*2); x.stroke(); } });
+  x.restore();
+
+  // 头骨：狭长脸型（写实比例），硬光从左上切入、右脸陷入阴影
+  const hr = view==="side"?20:23;
+  const hg=x.createRadialGradient(cx-9,26,2,cx+6,48,34);
+  hg.addColorStop(0,shade(skinLit,0.05)); hg.addColorStop(0.42,shade(skin,-0.06));
+  hg.addColorStop(0.74,shade(skin,-0.38)); hg.addColorStop(1,shade(skinDrk,-0.2));
+  x.fillStyle=hg;
+  x.beginPath(); x.moveTo(cx-hr,30);
+  x.quadraticCurveTo(cx-hr-2,10,cx,9);
+  x.quadraticCurveTo(cx+hr+2,10,cx+hr,30);
+  x.quadraticCurveTo(cx+hr*0.86,58,cx+hr*0.5,68);
+  x.quadraticCurveTo(cx,76,cx-hr*0.5,68);
+  x.quadraticCurveTo(cx-hr*0.86,58,cx-hr,30); x.closePath(); x.fill();
+  // 颧骨与下颌阴影（结构感）
+  x.fillStyle="rgba(40,30,24,.22)";
+  x.beginPath(); x.ellipse(cx-hr*0.6,48,7,10,0.2,0,7); x.ellipse(cx+hr*0.6,48,7,10,-0.2,0,7); x.fill();
+  x.strokeStyle="rgba(255,246,225,.10)"; x.lineWidth=1.4;
+  x.beginPath(); x.moveTo(cx-hr*0.7,34); x.quadraticCurveTo(cx,30,cx+hr*0.7,34); x.stroke();
+
+  // 皮肤质感：噪点 + 污渍/尸斑（写实的 grain，非卡通纯色）
+  x.save();
+  x.beginPath(); x.moveTo(cx-hr,30); x.quadraticCurveTo(cx-hr-2,10,cx,9);
+  x.quadraticCurveTo(cx+hr+2,10,cx+hr,30); x.quadraticCurveTo(cx+hr*0.86,58,cx+hr*0.5,68);
+  x.quadraticCurveTo(cx,76,cx-hr*0.5,68); x.quadraticCurveTo(cx-hr*0.86,58,cx-hr,30); x.closePath(); x.clip();
+  for(let i=0;i<150;i++){
+    const px=cx-hr+rnd()*hr*2, py=12+rnd()*62;
+    const dark=rnd()>0.42;
+    x.fillStyle= dark ? "rgba(24,16,12,"+(0.05+rnd()*0.16).toFixed(3)+")"
+                      : "rgba(255,250,235,"+(0.03+rnd()*0.10).toFixed(3)+")";
+    const r=0.4+rnd()*1.3; x.beginPath(); x.arc(px,py,r,0,7); x.fill();
+  }
+  if(nun){ // 修女：皲裂的皮肤裂纹网
+    x.strokeStyle="rgba(58,44,32,.38)"; x.lineWidth=0.7;
+    for(let i=0;i<14;i++){
+      let px=cx-hr+rnd()*hr*2, py=16+rnd()*46;
+      x.beginPath(); x.moveTo(px,py);
+      for(let j=0;j<3;j++){ px+=(rnd()-0.5)*9; py+=4+rnd()*5; x.lineTo(px,py); }
+      x.stroke();
+    }
+  } else { // 仆从：溃烂血斑与青灰淤痕
+    for(let i=0;i<7;i++){
+      const px=cx-hr+rnd()*hr*2, py=20+rnd()*42;
+      x.fillStyle= rnd()>0.5 ? "rgba(90,8,12,"+(0.2+rnd()*0.3).toFixed(2)+")"
+                             : "rgba(46,54,62,"+(0.16+rnd()*0.2).toFixed(2)+")";
+      x.beginPath(); x.ellipse(px,py,1.5+rnd()*3.5,1+rnd()*2.5,rnd()*3,0,7); x.fill();
+    }
+  }
+  x.restore();
+
+  // 写实眼球：深陷眼窝 + 上眼睑压影 + 浑浊巩膜血丝 + 极小瞳孔微光（去掉卡通大发光）
+  function eye(ex,ey,rx,ry){
+    x.save();
+    const sk=x.createRadialGradient(ex,ey,1,ex,ey,rx*1.7);
+    sk.addColorStop(0,"#000"); sk.addColorStop(0.62,"rgba(5,3,4,.98)");
+    sk.addColorStop(1,shade(skin,-0.6));
+    x.fillStyle=sk; x.beginPath(); x.ellipse(ex,ey,rx*1.45,ry*1.55,0,0,7); x.fill();
+    if(stunned){
+      x.strokeStyle="#dff"; x.lineWidth=2.4;
+      x.beginPath(); x.moveTo(ex-4,ey-4); x.lineTo(ex+4,ey+4);
+      x.moveTo(ex+4,ey-4); x.lineTo(ex-4,ey+4); x.stroke(); x.restore(); return;
+    }
+    // 浑浊巩膜（暗）
+    const sg=x.createRadialGradient(ex-1,ey-1,0.4,ex,ey,rx);
+    sg.addColorStop(0,nun?"#9f9376":"#a89872"); sg.addColorStop(1,nun?"#4f4636":"#57462f");
+    x.fillStyle=sg; x.beginPath(); x.ellipse(ex,ey,rx*0.72,ry*0.76,0,0,7); x.fill();
+    // 细密血丝（限在眼白内）
+    x.strokeStyle=nun?"rgba(120,28,18,.45)":"rgba(160,16,18,.7)"; x.lineWidth=0.7;
+    for(let i=0;i<9;i++){ const a=i/9*Math.PI*2+rnd()*0.5;
+      x.beginPath(); x.moveTo(ex+Math.cos(a)*rx*0.28,ey+Math.sin(a)*ry*0.3);
+      x.lineTo(ex+Math.cos(a)*rx*0.66,ey+Math.sin(a)*ry*0.7); x.stroke(); }
+    // 极小虹膜/瞳孔：Valak 浑浊暗黄 / 仆从暗红，仅微弱光晕
+    x.shadowColor=eyeLum; x.shadowBlur=nun?3:5;
+    x.fillStyle=eyeLum; x.beginPath(); x.arc(ex,ey,nun?2.1:2.5,0,7); x.fill();
+    x.shadowBlur=0; x.fillStyle="#050203"; x.beginPath(); x.arc(ex,ey,nun?1.1:1.4,0,7); x.fill();
+    // 上眼睑压下的阴影（写实关键：眼睛不再是明亮圆形）
+    x.fillStyle="rgba(12,8,7,.62)";
+    x.beginPath(); x.moveTo(ex-rx*1.4,ey-ry*0.55);
+    x.quadraticCurveTo(ex,ey-ry*1.25,ex+rx*1.4,ey-ry*0.55);
+    x.lineTo(ex+rx*0.9,ey-ry*0.95); x.quadraticCurveTo(ex,ey-ry*1.5,ex-rx*0.9,ey-ry*0.95);
+    x.closePath(); x.fill();
+    // 单点湿润高光
+    x.fillStyle="rgba(255,255,255,.65)"; x.beginPath(); x.arc(ex-1.2,ey-1.4,0.7,0,7); x.fill();
+    x.restore();
+  }
+  // 鼻：写实鹰勾鼻（修女）或塌鼻（仆从）
+  function nose(){
+    if(nun){
+      const ng=x.createLinearGradient(cx-4,36,cx+6,54);
+      ng.addColorStop(0,shade(skin,-0.18)); ng.addColorStop(1,shade(skin,-0.6));
+      x.fillStyle=ng; x.beginPath(); x.moveTo(cx-1,38);
+      x.quadraticCurveTo(cx-3,48,cx-2,52); x.quadraticCurveTo(cx,58,cx+4,54);
+      x.quadraticCurveTo(cx+3,48,cx+2,38); x.closePath(); x.fill();
+      x.strokeStyle="rgba(40,30,22,.5)"; x.lineWidth=1;
+      x.beginPath(); x.moveTo(cx+1,44); x.lineTo(cx+3,48); x.stroke();
+    } else {
+      x.fillStyle=shade(skin,-0.3);
+      x.beginPath(); x.ellipse(cx,50,5,4,0,0,7); x.fill();
+      x.fillStyle="rgba(0,0,0,.5)";
+      x.beginPath(); x.ellipse(cx-2,50,1.6,2,0,0,7); x.ellipse(cx+2,50,1.6,2,0,0,7); x.fill();
+    }
+  }
+  // 嘴：修女紧抿苍白干裂；仆从撕裂露焦黄尖牙
+  function mouth(){
+    if(nun){
+      // Valak：紧抿、微微下垂的灰白嘴唇，无牙、无咧笑
+      x.strokeStyle="rgba(48,30,26,.85)"; x.lineWidth=2.2; x.lineCap="round";
+      x.beginPath(); x.moveTo(cx-8,61); x.quadraticCurveTo(cx,59.5,cx+8,61); x.stroke();
+      x.strokeStyle="rgba(120,96,86,.35)"; x.lineWidth=1;
+      x.beginPath(); x.moveTo(cx-6,62.5); x.quadraticCurveTo(cx,61.5,cx+6,62.5); x.stroke();
+      // 嘴角向下的细纹（严肃恐怖表情，非笑）
+      x.strokeStyle="rgba(40,28,24,.5)"; x.lineWidth=0.8;
+      x.beginPath(); x.moveTo(cx-8,61); x.lineTo(cx-10,63); x.moveTo(cx+8,61); x.lineTo(cx+10,63); x.stroke();
+    } else {
+      x.fillStyle="#140608";
+      x.beginPath(); x.moveTo(cx-13,58); x.quadraticCurveTo(cx,53,cx+13,58);
+      x.quadraticCurveTo(cx,71,cx-13,58); x.fill();
+      x.fillStyle=stunned?"#bcd":"#cbbf94";
+      for(let i=0;i<7;i++){ const px=cx-11+i*3.6;
+        x.beginPath(); x.moveTo(px,57); x.lineTo(px+3,57); x.lineTo(px+1.5,63+(i%2?2:0)); x.closePath(); x.fill(); }
+      x.strokeStyle="rgba(120,10,14,.75)"; x.lineWidth=1.2;
+      x.beginPath(); x.moveTo(cx-13,58); x.lineTo(cx-16,66); x.moveTo(cx+13,58); x.lineTo(cx+16,65); x.stroke();
+    }
+  }
+
+  if(view==="front"){
+    eye(cx-10,40,8,10); eye(cx+10,40,8,10); nose(); mouth();
+  } else if(view==="side"){
+    eye(cx+8,40,8,10);
+    x.strokeStyle=shade(skin,-0.35); x.lineWidth=2;
+    x.beginPath(); x.moveTo(cx+hr-2,36); x.lineTo(cx+hr+6,49); x.lineTo(cx+hr-1,53); x.stroke();
+    x.fillStyle="#160608"; x.beginPath(); x.moveTo(cx+hr-9,59);
+    x.quadraticCurveTo(cx+hr+3,61,cx+hr-8,65); x.quadraticCurveTo(cx+hr-2,61,cx+hr-9,59); x.fill();
+  } else {
+    // 背面：后脑 + 脊柱沟，无脸
+    x.fillStyle=shade(nun?"#050409":"#1a120e",0);
+    x.beginPath(); x.ellipse(cx,40,hr+1,29,0,Math.PI*0.96,Math.PI*2.04); x.fill();
+    x.strokeStyle="rgba(0,0,0,.55)"; x.lineWidth=3;
+    x.beginPath(); x.moveTo(cx,64); x.lineTo(cx,100); x.stroke();
+    x.strokeStyle="rgba(255,240,220,.07)"; x.lineWidth=1.2;
+    for(let i=0;i<5;i++){ x.beginPath(); x.moveTo(cx-8,70+i*7); x.lineTo(cx+8,70+i*7); x.stroke(); }
+  }
+
+  // 头部装束
+  if(nun){
+    // 黑色修女头巾（habit）：包住头顶与两侧，露出中央惨白脸
+    x.fillStyle=stunned?"#264550":"#07060a";
+    x.beginPath(); x.moveTo(cx-hr-5,30);
+    x.bezierCurveTo(cx-hr-12,-8,cx+hr+12,-8,cx+hr+5,30);
+    x.lineTo(cx+hr-9,22); x.bezierCurveTo(cx+hr-4,4,cx-hr+4,4,cx-hr+9,22); x.closePath(); x.fill();
+    x.beginPath(); x.moveTo(cx-hr-5,20); x.lineTo(cx-hr+6,20);
+    x.lineTo(cx-hr+4,80); x.lineTo(cx-hr-6,76); x.closePath(); x.fill();
+    x.beginPath(); x.moveTo(cx+hr+5,20); x.lineTo(cx+hr-6,20);
+    x.lineTo(cx+hr-4,80); x.lineTo(cx+hr+6,76); x.closePath(); x.fill();
+    // 头巾布料明暗褶皱
+    x.strokeStyle="rgba(200,205,225,.10)"; x.lineWidth=1.4;
+    x.beginPath(); x.moveTo(cx-hr-1,18); x.quadraticCurveTo(cx-hr-4,44,cx-hr+1,72);
+    x.moveTo(cx+hr+1,18); x.quadraticCurveTo(cx+hr+4,44,cx+hr-1,72); x.stroke();
+    if(view==="front"||view==="side"){
+      // 白色 wimple 面纱：沿脸颊外侧下垂、在下巴处收拢的布带（Valak 标志）
+      x.strokeStyle=stunned?"#bfe0e8":"#dcd8cc"; x.lineWidth=5; x.lineCap="round";
+      x.beginPath(); x.moveTo(cx-hr+6,28); x.lineTo(cx-hr+4,58);
+      x.quadraticCurveTo(cx,82,cx+hr-4,58); x.lineTo(cx+hr-6,28); x.stroke();
+      x.strokeStyle="rgba(100,96,86,.4)"; x.lineWidth=0.9;
+      x.beginPath(); x.moveTo(cx-hr+7,32); x.lineTo(cx-hr+5,58);
+      x.quadraticCurveTo(cx,80,cx+hr-5,58); x.lineTo(cx+hr-7,32); x.stroke();
+    }
+    // 银色十字架（胸前）
+    if(view!=="back"){
+      x.strokeStyle=stunned?"#cfe8ee":"#b9b6ac"; x.lineWidth=3; x.lineCap="round";
+      x.shadowColor="rgba(220,220,230,.5)"; x.shadowBlur=4;
+      x.beginPath(); x.moveTo(cx,90); x.lineTo(cx,110); x.moveTo(cx-6,97); x.lineTo(cx+6,97); x.stroke();
+      x.shadowBlur=0; x.strokeStyle="rgba(255,255,255,.5)"; x.lineWidth=1;
+      x.beginPath(); x.moveTo(cx-1,90); x.lineTo(cx-1,109); x.stroke();
+    }
+  } else {
+    // 仆从：稀疏杂乱的黑发 + 头皮溃烂
+    if(view!=="back"){
+      x.fillStyle=stunned?"#2f5a66":"#1b1512";
+      for(let i=0;i<18;i++){ const a=Math.PI*1.02+i/17*Math.PI*0.96;
+        const px=cx+Math.cos(a)*(hr+1), py=42+Math.sin(a)*30;
+        x.beginPath(); x.moveTo(px,py);
+        x.lineTo(px+Math.cos(a+0.15)*(5+rnd()*7),py+Math.sin(a+0.15)*(5+rnd()*7));
+        x.lineTo(px+Math.cos(a-0.15)*5,py+Math.sin(a-0.15)*5); x.closePath(); x.fill(); }
+    } else {
+      x.fillStyle=stunned?"#2f5a66":"#1b1512";
+      x.beginPath(); x.ellipse(cx,40,hr,28,0,0,7); x.fill();
+    }
+  }
+
+  if(stunned){
+    x.strokeStyle="#dff"; x.lineWidth=3;
+    x.beginPath(); x.moveTo(cx-40,20); x.lineTo(cx-28,30);
+    x.moveTo(cx+40,20); x.lineTo(cx+28,30); x.stroke();
+  }
+  return s;
+}
+
 function makeMonster(style, color, stunned, view){
+  // 写实电影风：第一关血眼仆从 / 第二关幽影修女；第三关 SCP-173 石化雕像
+  if(style==="statue") return makeSCP173(style, color, stunned, view);
+  if(style==="monkey" || style==="agatha") return makeCinematicMonster(style, color, stunned, view);
   view = view || "front";
   const S = 160, cx = 80;
   const s = document.createElement("canvas"); s.width = s.height = S;
@@ -502,13 +1007,35 @@ function makeMonster(style, color, stunned, view){
     for(let i=0;i<12;i++){ const px=cx-tw+i*tw/6;
       x.beginPath(); x.moveTo(px,64); x.lineTo(px-3,92); x.lineTo(px+3,88); x.closePath(); x.fill(); }
   } else if(style==="agatha"){
-    x.fillStyle=hair;
-    x.beginPath(); x.moveTo(cx-tw-6,30); x.bezierCurveTo(cx-tw-20,70,cx-tw-14,116,cx-tw-4,126);
-    x.lineTo(cx-tw+8,126); x.bezierCurveTo(cx-tw-2,90,cx-tw,56,cx-tw+6,32); x.closePath(); x.fill();
-    x.beginPath(); x.moveTo(cx+tw+6,30); x.bezierCurveTo(cx+tw+20,70,cx+tw+14,116,cx+tw+4,126);
-    x.lineTo(cx+tw-8,126); x.bezierCurveTo(cx+tw+2,90,cx+tw,56,cx+tw-6,32); x.closePath(); x.fill();
-    x.fillStyle="rgba(28,18,30,.7)";
-    x.beginPath(); x.moveTo(cx-tw,104); x.lineTo(cx+tw,104); x.lineTo(cx+tw+10,128); x.lineTo(cx-tw-10,128); x.closePath(); x.fill();
+    // 破旧黑色修女袍：宽大下摆 + 纵向褶皱 + 撕裂破边
+    const robe=x.createLinearGradient(cx-tw,104,cx+tw,104);
+    robe.addColorStop(0,"#050409"); robe.addColorStop(0.34,"#1b1724");
+    robe.addColorStop(0.62,"#272030"); robe.addColorStop(1,"#050409");
+    x.fillStyle=robe;
+    x.beginPath(); x.moveTo(cx-tw*0.9,102); x.lineTo(cx+tw*0.9,102);
+    x.lineTo(cx+tw*1.95,142); x.lineTo(cx-tw*1.95,142); x.closePath(); x.fill();
+    x.strokeStyle="rgba(0,0,0,.55)"; x.lineWidth=2;
+    for(let i=-2;i<=2;i++){ x.beginPath(); x.moveTo(cx+i*tw*0.46,104); x.lineTo(cx+i*tw*0.82,140); x.stroke(); }
+    x.fillStyle="#050409";
+    for(let i=0;i<7;i++){ const px=cx-tw*1.8+i*tw*0.6;
+      x.beginPath(); x.moveTo(px,142); x.lineTo(px+tw*0.34,142); x.lineTo(px+tw*0.17,134+((i*7)%8)); x.closePath(); x.fill(); }
+    // 白色修女方领（立体渐变）
+    const wg=x.createLinearGradient(cx-tw,64,cx+tw,88);
+    wg.addColorStop(0,"#b6b4ad"); wg.addColorStop(0.5,"#efeee9"); wg.addColorStop(1,"#a7a59e");
+    x.fillStyle=wg;
+    x.beginPath(); x.moveTo(cx-tw*0.6,62); x.lineTo(cx+tw*0.6,62);
+    x.lineTo(cx+tw*0.72,80); x.lineTo(cx,90); x.lineTo(cx-tw*0.72,80); x.closePath(); x.fill();
+    x.fillStyle="rgba(18,14,22,.28)";
+    x.beginPath(); x.moveTo(cx,76); x.lineTo(cx+tw*0.72,80); x.lineTo(cx,90); x.closePath(); x.fill();
+    // 白领上的血渍
+    x.fillStyle="rgba(158,12,28,.55)";
+    x.beginPath(); x.ellipse(cx-tw*0.42,81,4.5,7,0.3,0,7); x.fill();
+    // 胸前十字架
+    x.strokeStyle="#c0a860"; x.lineWidth=3; x.lineCap="round";
+    x.beginPath(); x.moveTo(cx,88); x.lineTo(cx,106); x.moveTo(cx-6,95); x.lineTo(cx+6,95); x.stroke();
+    // 右腿米色绷带
+    x.strokeStyle="#b9aa8b"; x.lineWidth=2.4;
+    for(let i=0;i<4;i++){ x.beginPath(); x.moveTo(cx+8,131+i*3.2); x.lineTo(cx+18,132+i*3.2); x.stroke(); }
   } else if(style==="watcher"){
     x.strokeStyle=stunned?"#9ff":"rgba(255,210,90,.85)"; x.lineWidth=2;
     x.beginPath(); x.moveTo(cx-tw*0.6,66); x.lineTo(cx-tw*0.85,102);
@@ -549,7 +1076,10 @@ function makeMonster(style, color, stunned, view){
       x.shadowColor=pupil; x.shadowBlur=16; x.fillStyle=pupil;
       x.beginPath(); x.ellipse(ex,ey,4,12,0,0,7); x.fill();
     } else if(style==="agatha"){
-      x.fillStyle="rgba(180,20,30,.45)"; x.beginPath(); x.arc(ex,ey,2.4,0,7); x.fill();
+      // 空洞眼窝深处的猩红瞳：狂暴时更亮
+      x.save(); x.shadowColor="#ff2b3c"; x.shadowBlur=14;
+      x.fillStyle=stunned?"rgba(150,220,255,.85)":"rgba(255,40,60,.85)";
+      x.beginPath(); x.arc(ex,ey,2.6,0,7); x.fill(); x.restore();
     } else {
       x.shadowColor=pupil; x.shadowBlur=13; x.fillStyle=pupil;
       x.beginPath(); x.arc(ex,ey,style==="clown"?3.6:4,0,7); x.fill();
@@ -570,11 +1100,11 @@ function makeMonster(style, color, stunned, view){
       x.strokeStyle=stunned?"#9ff":"rgba(30,22,10,.8)"; x.lineWidth=2.5;
       x.beginPath(); x.moveTo(cx-10,56); x.lineTo(cx+10,56); x.stroke();
     } else {
-      const wide=style==="clown";
+      const wide=style==="clown"||style==="agatha";
       x.fillStyle="#0a0407"; x.beginPath(); x.moveTo(wide?cx-16:cx-12,54);
       x.quadraticCurveTo(cx,wide?48:50,wide?cx+16:cx+12,54);
       x.quadraticCurveTo(cx,wide?70:66,wide?cx-16:cx-12,54); x.fill();
-      x.fillStyle="#f6f2e8";
+      x.fillStyle=style==="agatha"?"#d9cf9a":"#f6f2e8";
       for(let i=0;i<(wide?7:5);i++){ const px=(wide?cx-14:cx-10)+i*(wide?4.6:5);
         x.beginPath(); x.moveTo(px,53); x.lineTo(px+4,53); x.lineTo(px+2,60+(i%2?2:0)); x.closePath(); x.fill(); }
     }
@@ -603,12 +1133,30 @@ function makeMonster(style, color, stunned, view){
       x.beginPath(); x.moveTo(px,py);
       x.lineTo(px+Math.cos(a+0.14)*9,py+Math.sin(a+0.14)*9);
       x.lineTo(px+Math.cos(a-0.14)*8,py+Math.sin(a-0.14)*8); x.closePath(); x.fill(); }
-  } else if(style==="agatha" && view==="front"){
-    x.fillStyle=hair; x.beginPath(); x.moveTo(cx-hr-2,28);
-    x.bezierCurveTo(cx-hr-8,2,cx+hr+8,2,cx+hr+2,28);
-    x.lineTo(cx+hr-4,20); x.bezierCurveTo(cx+hr-10,10,cx-hr+10,10,cx-hr+4,20); x.closePath(); x.fill();
-    x.strokeStyle="rgba(120,0,20,.5)"; x.lineWidth=1.5;
-    x.beginPath(); x.moveTo(cx-10,50); x.lineTo(cx-11,62); x.moveTo(cx+10,50); x.lineTo(cx+11,62); x.stroke();
+  } else if(style==="agatha"){
+    // 黑色修女头巾（habit）：只盖额头顶部与两颊外侧，脸部中央露出
+    x.fillStyle=hair;
+    x.beginPath(); x.moveTo(cx-hr-4,28);
+    x.bezierCurveTo(cx-hr-10,-6,cx+hr+10,-6,cx+hr+4,28);
+    x.lineTo(cx+hr-12,22); x.bezierCurveTo(cx+hr-8,8,cx-hr+8,8,cx-hr+12,22);
+    x.closePath(); x.fill();
+    x.beginPath(); x.moveTo(cx-hr-4,20); x.lineTo(cx-hr+7,20);
+    x.lineTo(cx-hr+6,78); x.lineTo(cx-hr-5,74); x.closePath(); x.fill();
+    x.beginPath(); x.moveTo(cx+hr+4,20); x.lineTo(cx+hr-7,20);
+    x.lineTo(cx+hr-6,78); x.lineTo(cx+hr+5,74); x.closePath(); x.fill();
+    // 正面：白色面纱（wimple）绕下巴的 U 形布条 + 脸颊血痕
+    if(view==="front"){
+      x.strokeStyle="rgba(238,235,228,.95)"; x.lineWidth=6; x.lineCap="round";
+      x.beginPath(); x.moveTo(cx-hr+7,62); x.quadraticCurveTo(cx,84,cx+hr-7,62); x.stroke();
+      x.strokeStyle="rgba(120,0,20,.55)"; x.lineWidth=1.5;
+      x.beginPath(); x.moveTo(cx-11,50); x.lineTo(cx-12,60); x.moveTo(cx+11,50); x.lineTo(cx+12,60); x.stroke();
+    }
+    // 侧面：白色面纱边缘 + 头巾垂布
+    if(view==="side"){
+      x.fillStyle="rgba(228,225,218,.9)";
+      x.beginPath(); x.moveTo(cx+hr-2,24); x.lineTo(cx+hr-2,58);
+      x.quadraticCurveTo(cx+hr-14,64,cx+hr-14,26); x.closePath(); x.fill();
+    }
   } else if(style==="watcher" && view!=="back"){
     x.strokeStyle=stunned?"#9ff":"rgba(255,210,90,.85)"; x.lineWidth=2;
     x.beginPath(); x.ellipse(cx,42,hr+1,30,0,0,7); x.stroke();
@@ -713,8 +1261,12 @@ function makeTrap(){
   return s;
 }
 
-/* 墙上画框：金色雕花框 + 怪物面部特写（放大裁剪怪物精灵头部），觉醒态红眼发光 */
-function makePainting(style, color, awake){
+/* 墙上画框：金色雕花框 + 褪色油画。
+   平时画芯内没有任何可辨识形象（只有模糊笔触的旧画）；仅在觉醒态（怪物借画框传送/
+   凝视暴露的瞬间）才浮现怪物面部特写并伴红眼血光。 */
+function makePainting(style, color, awake, idleFace){
+  /* idleFace：第一关（血眼仆从）专属——画框平时就显示怪物脸；
+     第二关修女画框平时无形象，仅觉醒（传送/凝视暴露）瞬间显形。 */
   const W=96, H=120;
   const s=document.createElement("canvas"); s.width=W; s.height=H;
   const x=s.getContext("2d");
@@ -737,15 +1289,27 @@ function makePainting(style, color, awake){
   // 画芯（内部深色背景）
   const ix=11, iy=12, iw=W-22, ih=H-24;
   const bg=x.createRadialGradient(W/2,H*0.42,4,W/2,H*0.42,iw*0.8);
-  bg.addColorStop(0,awake?"#3a080e":"#17121e");
+  bg.addColorStop(0,(awake||idleFace)?"#3a080e":"#17121e");
   bg.addColorStop(1,"#050308");
   x.fillStyle=bg; x.fillRect(ix,iy,iw,ih);
 
-  // 面部特写：从怪物正面精灵裁剪头部区域放大
-  const face=makeMonster(style,color,false,"front"); // 160x160，头中心 (80,42)
-  x.save();
-  x.beginPath(); x.rect(ix,iy,iw,ih); x.clip();
-  x.drawImage(face, 50, 10, 60, 66, ix+1, iy+2, iw-2, ih*0.86);
+  x.save(); x.beginPath(); x.rect(ix,iy,iw,ih); x.clip();
+  if(awake || idleFace){
+    // 第一关平时、或任意关卡觉醒瞬间：面部特写从怪物正面精灵裁剪头部区域放大
+    const face=makeMonster(style,color,false,"front"); // 160x160，头中心 (80,42)
+    x.drawImage(face, 50, 10, 60, 66, ix+1, iy+2, iw-2, ih*0.86);
+  } else {
+    // 平时：一幅褪色、看不清内容的旧油画——只有模糊笔触与褪色色块，没有任何形象
+    x.globalAlpha=0.5;
+    const strokes=["#2a2233","#241c2b","#312838","#1c1624","#3a2f42"];
+    for(let i=0;i<22;i++){
+      const px=ix+((i*37)%iw), py=iy+8+((i*23)%(ih-16));
+      x.strokeStyle=strokes[i%strokes.length]; x.lineWidth=2+((i*7)%5);
+      x.beginPath(); x.moveTo(px,py);
+      x.quadraticCurveTo(px+6,py-4,px+14+((i*3)%10),py+2); x.stroke();
+    }
+    x.globalAlpha=1;
+  }
   // 画布暗角
   const vg=x.createRadialGradient(W/2,H*0.44,iw*0.22,W/2,H*0.46,iw*0.72);
   vg.addColorStop(0,"rgba(0,0,0,0)"); vg.addColorStop(1,"rgba(0,0,0,0.72)");
@@ -842,9 +1406,11 @@ function buildSprites(color, style){
   sprPortalOff = makePortal(false);
   sprLocker = makeLocker();
   sprTrap = makeTrap();
-  sprPainting = makePainting(style,color,false);
-  sprPaintingAwake = makePainting(style,color,true);
+  const idleFace = (style==="monkey");   // 第一关血眼仆从：画框平时就显示怪物脸；第二关修女平时无形象
+  sprPainting = makePainting(style,color,false,idleFace);
+  sprPaintingAwake = makePainting(style,color,true,idleFace);
   sprLamp = makeLamp();
+  sprRelic = makeRelic();
 }
 
 /* ============ 关卡初始化 ============ */
@@ -1046,46 +1612,100 @@ function placePaintings(rng){
   paintings = cand.slice(0,count).map(p=>({ ...p, stare:0, awakeUntil:0, alerted:false }));
 }
 
-/* 20 块碎片：四角各一块保底，其余散布在通路中，避开出生房间与传送门 */
+/* 20 块碎片：把迷宫切成 4 列 × 5 行共 20 个区域，每区固定投放一块。
+   角落区域贴着四角，其余区域在中心附近尽量远离已投放的碎片，保证全图均衡覆盖。 */
 function placeShards(rng){
   const B=MAZE_H-2, R=MAZE_W-2;
-  const corners=[[1,1],[1,R],[B,1],[B,R]];
+  const RCOLS=4, RROWS=5;
   shards = new Set();
-  for(const p of corners){
-    let r=p[0], c=p[1];
-    if(isWall(r,c)){
-      let found=false;
-      for(let rad=1;rad<6&&!found;rad++)
-        for(let dr=-rad;dr<=rad&&!found;dr++)
-          for(let dc=-rad;dc<=rad&&!found;dc++)
-            if(Math.abs(dr)+Math.abs(dc)===rad && !isWall(r+dr,c+dc)){ r+=dr; c+=dc; found=true; }
+  const chosen=[];
+  const passable=(r,c)=>{
+    if(isWall(r,c)) return false;
+    if(r>=MAZE_H-5 && c>=MID_C-3 && c<=MID_C+3) return false;   // 出生房间
+    if(r===PORTAL_POS.r && c===PORTAL_POS.c) return false;       // 出口
+    if(Math.abs(r-PLAYER_SPAWN.r)+Math.abs(c-PLAYER_SPAWN.c)<5) return false;
+    return true;
+  };
+  const farFromChosen=(r,c)=>chosen.length
+    ? Math.min.apply(null,chosen.map(q=>Math.abs(q.r-r)+Math.abs(q.c-c))) : 99;
+  for(let ri=0;ri<RROWS;ri++) for(let ci=0;ci<RCOLS;ci++){
+    const isCorner=(ri===0||ri===RROWS-1) && (ci===0||ci===RCOLS-1);
+    const r0=1+Math.floor(ri*B/RROWS), r1=1+Math.floor((ri+1)*B/RROWS);
+    const c0=1+Math.floor(ci*R/RCOLS), c1=1+Math.floor((ci+1)*R/RCOLS);
+    const midR=(r0+r1-1)/2, midC=(c0+c1-1)/2;
+    const cr=ri===0?1:B, cc=ci===0?1:R;
+    const cand=[];
+    for(let r=r0;r<r1;r++) for(let c=c0;c<c1;c++){
+      if(!passable(r,c)) continue;
+      const centerDist = isCorner ? Math.abs(r-cr)+Math.abs(c-cc)
+                                  : Math.abs(r-midR)+Math.abs(c-midC);
+      const gap = farFromChosen(r,c);
+      // 角落区域优先贴近四角，其余区域在中心附近与已有碎片保持距离
+      const score = isCorner ? -centerDist + rng()*0.1
+                             : gap*1.2 - centerDist*0.5 + rng()*0.6;
+      cand.push({r,c,score});
     }
-    shards.add(key(r,c));
+    cand.sort((a,b)=>b.score-a.score);
+    if(cand.length){
+      const q=cand[0];
+      shards.add(key(q.r,q.c)); chosen.push(q);
+    }
   }
-  const cand=[];
-  for(let r=1;r<MAZE_H-1;r++) for(let c=1;c<MAZE_W-1;c++){
-    if(isWall(r,c)) continue;
-    if(r>=MAZE_H-5 && c>=MID_C-3 && c<=MID_C+3) continue;          // 出生房间
-    if(r===PORTAL_POS.r && c===PORTAL_POS.c) continue;               // 出口
-    if(Math.abs(r-PLAYER_SPAWN.r)+Math.abs(c-PLAYER_SPAWN.c)<5) continue;
-    cand.push({r,c});
-  }
-  for(let i=cand.length-1;i>0;i--){ const j=Math.floor(rng()*(i+1)); [cand[i],cand[j]]=[cand[j],cand[i]]; }
-  // 先尽量分散，格子不足时再放宽间距
-  for(const minGap of [3,2,1]){
-    for(const q of cand){
+  // 极端布局下若某区被出生房间/墙体占满，从全局通路补足，保持 20 块
+  if(shards.size<CONFIG.shardCount){
+    const rest=[];
+    for(let r=1;r<=B;r++) for(let c=1;c<=R;c++)
+      if(passable(r,c) && !shards.has(key(r,c))) rest.push({r,c});
+    for(let i=rest.length-1;i>0;i--){ const j=Math.floor(rng()*(i+1)); [rest[i],rest[j]]=[rest[j],rest[i]]; }
+    for(const q of rest){
       if(shards.size>=CONFIG.shardCount) break;
-      if(shards.has(key(q.r,q.c))) continue;
-      let tooClose=false;
-      for(const k of shards){
-        const [sr,sc]=k.split(",").map(Number);
-        if(Math.abs(sr-q.r)+Math.abs(sc-q.c)<minGap){ tooClose=true; break; }
-      }
-      if(!tooClose) shards.add(key(q.r,q.c));
+      if(farFromChosen(q.r,q.c)<3) continue;
+      shards.add(key(q.r,q.c)); chosen.push(q);
     }
-    if(shards.size>=CONFIG.shardCount) break;
   }
 }
+
+/* 第三关：四座空地。在迷宫四个象限各挖一块开阔广场，中心放一件圣物。
+   广场保证与周围通路相连，且避开出生房间/出口。返回中心格数组。 */
+function carveClearings(g, rng){
+  const B=MAZE_H-2, R=MAZE_W-2, rad=CONFIG.clearingRadius;
+  // 四个象限的大致中心（避开出生房间底部中央与出口顶部中央）
+  const seeds=[[Math.floor(B*0.27),Math.floor(R*0.27)],
+               [Math.floor(B*0.27),Math.floor(R*0.73)],
+               [Math.floor(B*0.73),Math.floor(R*0.27)],
+               [Math.floor(B*0.73),Math.floor(R*0.73)]];
+  clearings=[];
+  for(const [sr,sc] of seeds){
+    // 在种子附近寻找合适中心：距出生点/出口足够远，且不在出生房间内
+    let best=null, bestScore=-1;
+    for(let r=Math.max(2,sr-3);r<=Math.min(MAZE_H-3,sr+3);r++)
+      for(let c=Math.max(2,sc-3);c<=Math.min(MAZE_W-3,sc+3);c++){
+        if(r>=MAZE_H-5 && c>=MID_C-3 && c<=MID_C+3) continue;      // 出生房间
+        if(Math.abs(r-PLAYER_SPAWN.r)+Math.abs(c-PLAYER_SPAWN.c)<7) continue;
+        if(Math.abs(r-PORTAL_POS.r)+Math.abs(c-PORTAL_POS.c)<5) continue;
+        if(clearings.some(q=>Math.abs(q.r-r)+Math.abs(q.c-c)<8)) continue;
+        const score=6-(Math.abs(r-sr)+Math.abs(c-sc))+rng()*0.5;
+        if(score>bestScore){ bestScore=score; best={r,c}; }
+      }
+    if(!best) best={r:sr,c:sc};
+    clearings.push(best);
+    // 挖成 (2*rad+1) 见方的开阔广场
+    for(let r=best.r-rad;r<=best.r+rad;r++)
+      for(let c=best.c-rad;c<=best.c+rad;c++)
+        if(r>0&&r<MAZE_H-1&&c>0&&c<MAZE_W-1) g[r][c]=0;
+    // 把广场接到最近的主通路：向四方各打通直到碰到通路
+    for(const [dr,dc] of DIRVEC_ARR){
+      let rr=best.r, cc=best.c;
+      for(let step=0;step<8;step++){
+        rr+=dr; cc+=dc;
+        if(rr<=0||cc<=0||rr>=MAZE_H-1||cc>=MAZE_W-1) break;
+        if(g[rr][cc]!==0){ g[rr][cc]=0; break; } // 打通一格墙即接入
+      }
+    }
+  }
+  return clearings;
+}
+const DIRVEC_ARR=[[-1,0],[1,0],[0,-1],[0,1]];
 
 /* 血红大堂：自由移动的选关前厅，三扇传送门对应三关 */
 function buildLobbyGrid(){
@@ -1185,13 +1805,32 @@ function checkLobbyPortals(byInteract){
 function enterLevel(n){
   if(n>unlockedLevel){ flash("第 "+n+" 关尚未开放","#ff6b7a"); return; }
   level=n; scoreAtLevelStart=score; inLobby=false;
-  initLevel(); showLevelIntro();
+  hide("ovTitle"); hide("ovLevel");
+  initLevel();
+  state="playing"; lastT=performance.now(); updateHUD();
+  lockPointer(); // 走进传送门即开始：直接锁定鼠标进入游戏
+  flash("第 "+level+" 关 · "+THEMES[level-1].name, THEMES[level-1].color);
+  // 钟楼修女专属开场警示：钟声与画框相通
+  if(THEMES[level-1].ability==="blink"){
+    sfx("bell");
+    setTimeout(()=>{ if(state==="playing" && level===2)
+      flash("钟声敲响 —— 墙上的画框，是她的眼睛","#c77dff"); }, 1500);
+  }
+  // 第三关石化雕像专属：直视法则警示
+  if(THEMES[level-1].ability==="gaze"){
+    sfx("found");
+    setTimeout(()=>{ if(state==="playing" && level===3)
+      flash("盯住它 —— 你移开视线的瞬间，它就会动","#cfc7b2"); }, 1500);
+  }
 }
 
 function initLevel(){
   inLobby=false;
-  grid = carveRoom(generateMaze(1337 + level*7919));
+  grid = generateMaze(1337 + level*7919);
   const rng = mulberry32(9001 + level*77);
+  // 第三关：先挖四座空地，再封出生房间（避免房间覆盖空地）
+  if(THEMES[level-1].ability==="gaze") carveClearings(grid, rng);
+  carveRoom(grid);
 
   // 怪物出生角（随迷宫尺寸推导）
   const B=MAZE_H-2, R=MAZE_W-2;
@@ -1202,7 +1841,11 @@ function initLevel(){
       if(!isWall(r,c) && !(r===B&&c===MID_C) && !(r===1&&c===MID_C) &&
          !spawnCells.some(s=>s[0]===r&&s[1]===c)) spawnCells.push([r,c]);
 
-  placeShards(rng);
+  // 第三关：四座空地各放一件圣物；其余关卡沿用 20 碎片分区投放
+  if(THEMES[level-1].ability==="gaze"){
+    shards = new Set();
+    clearings.forEach(q=>shards.add(key(q.r,q.c)));
+  } else placeShards(rng);
 
   portal = { r:PORTAL_POS.r, c:PORTAL_POS.c, active:false };
   hideSpots = findHideSpots(rng);
@@ -1215,14 +1858,25 @@ function initLevel(){
   player = spawnPlayer();
 
   const th = THEMES[level-1];
+  const isGaze = th.ability==="gaze";
   monsters = [];
+  // 雕像出生：远离玩家出生点，选距离出生点最远的角落，避免开局瞬间被扑
+  if(isGaze && spawnCells.length){
+    let far=0, farDist=-1;
+    spawnCells.forEach((s,i)=>{ const d=Math.abs(s[0]-PLAYER_SPAWN.r)+Math.abs(s[1]-PLAYER_SPAWN.c);
+      if(d>farDist){ farDist=d; far=i; } });
+    if(far>0){ const t=spawnCells[0]; spawnCells[0]=spawnCells[far]; spawnCells[far]=t; }
+  }
   for(let i=0;i<th.count;i++){
     const [r,c] = spawnCells[i];
-    const m = makeEntity(c+0.5, r+0.5, MONSTER_SPEED(level), 0.18);
+    const baseSpeed = isGaze ? CONFIG.statueSpeed : MONSTER_SPEED(level);
+    const m = makeEntity(c+0.5, r+0.5, baseSpeed, 0.18);
+    m.baseSpeed = baseSpeed;
     m.home = { x:c+0.5, y:r+0.5 };
     m.color = th.color; m.style = th.style; m.wander = th.wander;
     m.ang = Math.atan2(player.y-m.y, player.x-m.x);
     m.alertUntil = 0; m.wasChasing = false; m.breathT = Math.random()*1.2;
+    m.gazed = false; m.gazeSince = 0; m.unseenSince = 0;   // 凝视机制状态
     monsters.push(m);
   }
   distField = buildDist(PLAYER_SPAWN.r,PLAYER_SPAWN.c);
@@ -1244,7 +1898,7 @@ function initLevel(){
 
 /* ============ 游戏逻辑 ============ */
 function updatePlayer(dt){
-  // 转向完全由鼠标（指针锁定）驱动：A/D 不再改变视角，只做左右平移。
+  // 原版《黑暗欺骗》操控：鼠标（指针锁定）转向，WASD / 方向键手动移动。
   // 输入先累加到目标角度，实际视角以帧率无关的指数插值跟随，消除鼠标抖动。
   targetAng += mouseDX*MOUSE_SENS;
   mouseDX = 0;
@@ -1257,7 +1911,7 @@ function updatePlayer(dt){
                - (keysDown.has("a")||keysDown.has("arrowleft")?1:0);
   const moving = (fwd!==0 || strafe!==0);
 
-  // 姿态：Shift 快跑 / Ctrl 潜行 / 常规行走，决定速度与噪音
+  // 姿态：Shift 冲刺 / Ctrl 潜行 / 常规行走，决定速度与噪音
   const run = keysDown.has("shift")||keysDown.has("trun");
   const sneak = keysDown.has("control")||keysDown.has("tsneak");
   if(hiding){ pose="hide"; noise=0; }
@@ -1299,13 +1953,78 @@ function collectAt(r,c){
     if(combo > maxCombo) maxCombo = combo;
     const mult = Math.min(1 + (combo-1)*0.5, CONFIG.comboMaxMult);
     score += Math.round(CONFIG.shardScore * mult);
-    // 碎片爆发的寒气让怪物短暂迟疑，制造喘息窗口
-    monsters.forEach(m=>{ m.stunUntil=Math.max(m.stunUntil,now+CONFIG.shardStun); m.alertUntil=0; m.wasChasing=false; });
-    if(combo>=2) flash(combo+" 连击　得分 ×"+mult.toFixed(1), "#ffd166");
-    sfx("shard"); updateHUD();
+    // 黑暗欺骗式机制：碎片的尖叫响彻迷宫，怪物全体惊醒并扑向声源；拿得越多，它们跑得越快
+    monsters.forEach(m=>{
+      m.stunUntil = 0;
+      m.alertUntil = Math.max(m.alertUntil, now + CONFIG.shardAlertTime);
+      m.target = { x:c+0.5, y:r+0.5 }; m.lastCell = null; m.wasChasing = true;
+    });
+    if(level===3 && THEMES[level-1].ability==="gaze"){
+      // 第三关圣物：不尖叫惊动，取而代之的是雕像从凝视中苏醒的压迫提示
+      const relicMsg = collected>=totalShards ? "四件圣物集齐 · 出口开启！" : "取得圣物 "+collected+"/"+totalShards+" · 盯住雕像";
+      flash(relicMsg, "#ffd166");
+      sfx("relic");
+    } else {
+      const alertMsg = "碎片尖叫！怪物朝声源扑来";
+      flash(combo>=2 ? combo+" 连击 ×"+mult.toFixed(1)+" · "+alertMsg : alertMsg, "#ff6b6b");
+      sfx("shard");
+    }
+    updateHUD();
     if(collected>=totalShards) openPortal();
   }
   if(portal.active && r===portal.r && c===portal.c) levelClear();
+}
+
+/* 幽影修女专属：借画框瞬移包抄。
+   仅 ability==="blink" 的关卡（第二关）生效：追击中若连续一段时间丢失玩家视线，
+   且已拉开距离，就从离玩家较近的画框前通路格现身，制造"从背后画里爬出"的惊吓。 */
+function nunBlinkTick(m, dt){
+  if(m.style!=="agatha" || !paintings || !paintings.length || hiding) return;
+  if(now < (m.blinkReady||0)) return;
+  const dist=Math.hypot(m.x-player.x, m.y-player.y);
+  const canSee = hasLOS(m.x,m.y,player.x,player.y) && dist<CONFIG.seeRange*2.4;
+  // 只有在追击、距离适中、且丢失视线时蓄力；看到玩家就重置
+  if(canSee){ m.blindFor=0; return; }
+  m.blindFor=(m.blindFor||0)+dt*1000;
+  if(m.blindFor < CONFIG.nunBlinkDelay) return;
+  if(dist < CONFIG.nunBlinkMinDist){ m.blindFor=0; return; }  // 太近直接抓，不必瞬移
+  // 候选：玩家附近（近但不贴脸）的画框，取画框前的通路格
+  let best=null, bestScore=Infinity;
+  for(const q of paintings){
+    const bx=q.cx+q.dc*0.72, by=q.cy+q.dr*0.72;             // 画框正前方通路
+    if(isWall(Math.floor(by),Math.floor(bx))) continue;
+    const dp=Math.hypot(bx-player.x, by-player.y);
+    if(dp<1.4 || dp>CONFIG.nunBlinkMaxDist) continue;
+    const dm=Math.hypot(bx-m.x, by-m.y);
+    if(dm<1.2) continue;                                      // 别原地瞬移
+    const score=dp + dm*0.05;                                 // 优先靠近玩家
+    if(score<bestScore){ bestScore=score; best={bx,by,q}; }
+  }
+  if(!best) return;
+  m.x=best.bx; m.y=best.by; m.target=null; m.lastCell=null;
+  m.blindFor=0; m.blinkReady=now+CONFIG.nunBlinkCooldown;
+  best.q.awakeUntil=Math.max(best.q.awakeUntil, now+1400);    // 画中眼睛短暂亮起
+  sfx("blink");
+  flash("画框里伸出了她的手 —— 修女瞬移了！","#c77dff");
+}
+/* 凝视画框被发现时，第二关修女从该画框现身（画框相通） */
+function nunEmergeFromPainting(q){
+  if(!q || !monsters) return;
+  let best=null, bd=Infinity;
+  for(const m of monsters){
+    if(m.style!=="agatha") continue;
+    const bx=q.cx+q.dc*0.72, by=q.cy+q.dr*0.72;
+    const d=Math.hypot(m.x-bx,m.y-by);
+    if(d<bd){ bd=d; best=m; }
+  }
+  if(!best) return;
+  const bx=q.cx+q.dc*0.72, by=q.cy+q.dr*0.72;
+  if(!isWall(Math.floor(by),Math.floor(bx))){
+    best.x=bx; best.y=by; best.target=null; best.lastCell=null;
+    best.blindFor=0; best.blinkReady=now+CONFIG.nunBlinkCooldown*0.7;
+  }
+  best.alertUntil=Math.max(best.alertUntil, now+CONFIG.alertTime*1.4);
+  sfx("blink");
 }
 
 // 巡逻：随机选相邻通路；追击：沿到玩家的距离场下坡
@@ -1332,9 +2051,61 @@ function chooseMonsterTarget(m, chasing){
   return { x:pick.c+0.5, y:pick.r+0.5 };
 }
 
+/* 第三关凝视判定：玩家视线（朝向 + 视角锥 + 无遮挡）是否锁定雕像。
+   直视时雕像石化静止；移开视线/背对则解除锁定并极速扑来。躲藏中视线视为断开。 */
+function isGazingAt(m){
+  if(hiding) return false;
+  const dx=m.x-player.x, dy=m.y-player.y;
+  const dist=Math.hypot(dx,dy);
+  if(dist>CONFIG.gazeRange) return false;
+  const toM=Math.atan2(dy,dx);
+  const diff=Math.abs(Math.atan2(Math.sin(toM-player.ang),Math.cos(toM-player.ang)));
+  if(diff>CONFIG.gazeHalfAngle) return false;
+  return hasLOS(player.x,player.y,m.x,m.y);
+}
+
 function updateMonster(m, dt){
   if(now < m.stunUntil) return;
   const dist=Math.hypot(m.x-player.x, m.y-player.y);
+
+  // === 第三关石化雕像：直视冻结 / 移开视线极速追击 ===
+  if(m.style==="statue"){
+    const gazed=isGazingAt(m);
+    if(gazed){
+      if(!m.gazed){ m.gazed=true; m.gazeSince=now; }
+      m.unseenSince=now;
+      // 石化状态：不移动、不发声、不追击；目标清空避免解冻瞬间走位残留
+      m.target=null; m.lastCell=null; m.wasChasing=false;
+      m.stepDist=0;
+      if(now>alertFlashT && dist<CONFIG.gazeRange*0.8){
+        flash("它停住了 —— 别移开视线！","#b9b2a4"); alertFlashT=now+2200;
+      }
+      return;
+    }
+    // 视线断开：经历极短宽限后解冻（避免鼠标抖动导致闪烁）
+    if(m.gazed){ m.gazed=false; m.unseenSince=now; }
+    if(now-m.unseenSince<CONFIG.gazeGrace) return;
+    if(!m.wasChasing && now>alertFlashT){
+      flash("它动了！","#ff6b6b"); alertFlashT=now+1000; sfx("found");
+    }
+    m.wasChasing=true;
+    // 雕像始终直扑玩家（不受听觉/噪音机制左右），沿距离场寻路
+    m.alertUntil=now+CONFIG.alertTime;
+    if(!m.target || (Math.abs(m.x-m.target.x)<0.1 && Math.abs(m.y-m.target.y)<0.1))
+      m.target=chooseMonsterTarget(m,true);
+    const dx=m.target.x-m.x, dy=m.target.y-m.y;
+    const dTarget=Math.hypot(dx,dy);
+    if(dTarget<0.001) return;
+    const effSpeed=m.baseSpeed*(now<slowUntil?CONFIG.slowFactor:1);
+    const step=Math.min(effSpeed*dt,dTarget);
+    const bx=m.x, by=m.y;
+    tryMove(m,dx/dTarget*step,dy/dTarget*step);
+    m.stepDist+=Math.hypot(m.x-bx,m.y-by);
+    m.ang=Math.atan2(dy,dx);
+    if(m.stepDist>CONFIG.footstepStep){ m.stepDist=0; footstep(m); }
+    return;
+  }
+  // === 其余怪物：听觉/视觉/画框机制（原逻辑） ===
   // 躲藏期间彻底丢失目标，退出瞬间不会被立刻重新锁定
   if(hiding){ m.alertUntil=0; m.wasChasing=false; }
   // 听觉：噪音越大越远都能被听见；视觉：极近距离必然暴露。躲藏时完全隐蔽。
@@ -1350,12 +2121,17 @@ function updateMonster(m, dt){
   }
   m.wasChasing = chasing;
 
+  // 第二关幽影修女：追击中丢失视线后借画框瞬移包抄
+  if(chasing) nunBlinkTick(m, dt); else m.blindFor=0;
+
   if(!m.target || (Math.abs(m.x-m.target.x)<0.1 && Math.abs(m.y-m.target.y)<0.1))
     m.target = chooseMonsterTarget(m, chasing);
   const dx=m.target.x-m.x, dy=m.target.y-m.y;
   const d=Math.hypot(dx,dy);
   if(d<0.001) return;
-  const effSpeed = m.speed * (now < slowUntil ? CONFIG.slowFactor : 1);
+  // 碎片越多怪物越快：每收集一块提速 2%，上限 +42%，这是黑暗欺骗的核心压迫感
+  const rage = 1 + Math.min(collected * CONFIG.shardRagePerShard, CONFIG.shardRageCap);
+  const effSpeed = m.baseSpeed * rage * (now < slowUntil ? CONFIG.slowFactor : 1);
   const step=Math.min(effSpeed*dt, d);
   const bx=m.x, by=m.y;
   tryMove(m, dx/d*step, dy/d*step);
@@ -1524,7 +2300,11 @@ function updatePaintings(dt){
       stareTarget = null;
       alertFlashT = now;
       sfx("found");
-      flash("画中的眼睛盯住了你 —— 它发现了你的位置！","#ff2a3a");
+      // 第二关：画框相通，修女直接从这幅画里现身
+      nunEmergeFromPainting(q);
+      flash(THEMES[level-1].ability==="blink"
+        ? "画框相通 —— 修女从画里爬了出来！"
+        : "画中的眼睛盯住了你 —— 它发现了你的位置！", "#ff2a3a");
       break;
     }
   }
@@ -1595,6 +2375,7 @@ function tone(freq,dur,type,vol,slide){
 }
 function sfx(name){
   if(name==="shard") tone(880+Math.random()*220,0.07,"square",0.035);
+  if(name==="relic"){ [523,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,0.4,"sine",0.05),i*90)); }
   if(name==="power"){ tone(300,0.35,"sawtooth",0.07,900); setTimeout(()=>tone(600,0.25,"square",0.05,1200),90); }
   if(name==="slow"){ tone(880,0.5,"sine",0.05,220); setTimeout(()=>tone(660,0.4,"triangle",0.04,180),80); }
   if(name==="hide"){ tone(180,0.18,"sine",0.05,90); setTimeout(()=>tone(120,0.22,"sine",0.04,60),110); }
@@ -1607,6 +2388,9 @@ function sfx(name){
   if(name==="found"){ tone(90,0.9,"sawtooth",0.13,42); setTimeout(()=>tone(1400,0.18,"square",0.05,300),60);
     setTimeout(()=>tone(180,0.7,"sine",0.08,55),180); }
   if(name==="stare") tone(660,0.08,"sine",0.018,880);
+  if(name==="blink"){ tone(1200,0.12,"sine",0.05,180); setTimeout(()=>tone(300,0.42,"sawtooth",0.06,70),70);
+    setTimeout(()=>tone(88,0.6,"sine",0.05,44),150); }
+  if(name==="bell"){ [220,330,440].forEach((f,i)=>setTimeout(()=>tone(f,1.4,"sine",0.05-i*0.012,f*0.98),i*130)); }
 }
 
 /* 敌人脚步：音量随距离衰减，左右声道随方位；潜行时脚步更轻 */
@@ -1696,6 +2480,7 @@ function render(){
     const f=landAge/CONFIG.landFx;
     eyeShift -= Math.sin(f*Math.PI)*11*(1-f);
   }
+  const eyeH=CONFIG.eyeHeight;             // 统一的世界高度投影基准
   const px=player.x, py=player.y;
   const pm = new Map(); if(paintings) paintings.forEach(q=>pm.set(key(q.r,q.c),q)); // 墙格 → 画框
   const dirX=Math.cos(player.ang), dirY=Math.sin(player.ang);
@@ -1717,6 +2502,23 @@ function render(){
     bg.addColorStop(1,"#010204");
   }
   ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
+
+  // 关卡封顶：石质天花板逐行投射，随距离变暗并带石梁横纹（大堂保持血红露天风格）
+  if(!inLobby && CONFIG.ceiling){
+    const horizon=H/2+eyeShift;
+    for(let y=0;y<Math.floor(horizon);y++){
+      const dy=horizon-y;
+      if(dy<1) continue;
+      const rowDist=(1-eyeH)*H/dy;                 // 该屏幕行对应的天花板距离
+      if(rowDist>CONFIG.fogFar*1.6) continue;      // 过远融入黑暗
+      const fog=clamp(1-rowDist/(CONFIG.fogFar*1.5),0,1);
+      const seam=(Math.floor(rowDist*1.7)%3===0)?0.62:1;  // 石梁横纹
+      const warm=0.06*fog;                          // 顶部极弱暖色反射
+      const v=CONFIG.ceilingStone*fog*seam;
+      ctx.fillStyle="rgb("+Math.floor(v+warm*40)+","+Math.floor(v*0.95+warm*18)+","+Math.floor(v*0.86)+")";
+      ctx.fillRect(0,y,W,1);
+    }
+  }
 
   // 墙（DDA + 鱼眼校正）
   const zbuf=new Float32Array(W);
@@ -1747,7 +2549,8 @@ function render(){
     const dist=Math.max(side===0 ? sideX-dX : sideY-dY, 0.01);
     zbuf[x]=dist;
     const lineH=Math.floor(H/dist);
-    let y0=Math.floor(-lineH/2+H/2+eyeShift), y1=Math.floor(lineH/2+H/2+eyeShift);
+    // 视点抬高后，墙顶更贴近地平线、墙底更低，视野里地面占比更大
+    let y0=Math.floor(H/2-(1-eyeH)*lineH+eyeShift), y1=Math.floor(H/2+eyeH*lineH+eyeShift);
     const ds=Math.max(0,y0), de=Math.min(H-1,y1);
     const warm = lampLight ? (lampLight[mapY]?.[mapX]||0) : 0;
     const dg = (!inLobby && doorLight) ? (doorLight[mapY]?.[mapX]||0) : 0;
@@ -1774,7 +2577,7 @@ function render(){
       bb=Math.floor((18+warm*9)*shade*fog+4);
     } else {
       // 古堡石砖：冷灰基底 + 壁灯暖色反射
-      const stone=58;
+      const stone=CONFIG.wallStone;
       rr=Math.floor((stone+base.r*0.04+warm*34+gate*112)*shade*fog+3);
       gg=Math.floor(Math.max(0,stone*0.99+base.g*0.04+warm*20-gate*26)*shade*fog+4);
       bb=Math.floor(Math.max(0,stone*0.97+base.b*0.05+warm*6-gate*24)*shade*fog+7);
@@ -1815,7 +2618,7 @@ function render(){
       const img = now<hitPaint.awakeUntil ? sprPaintingAwake : sprPainting;
       const u=(wallXf-0.19)/0.62;                 // 0..1 画框横向
       const texX=Math.floor(u*img.width);
-      const fh=lineH*0.74, fTop=Math.floor(H/2+eyeShift-fh/2);
+      const fh=lineH*0.74, fTop=Math.floor(H/2+(eyeH-0.5)*lineH+eyeShift-fh/2);
       const fds=Math.max(ds,fTop), fde=Math.min(de,Math.floor(fTop+fh));
       if(fde>fds){
         const v0=(fds-fTop)/fh, v1=(fde-fTop)/fh;
@@ -1850,9 +2653,11 @@ function render(){
         scale:1.34,float:0.06,alpha:1,d});
     });
   } else {
+    const relicLevel = level===3 && THEMES[level-1].ability==="gaze";
     shards.forEach(k=>{ const [r,c]=k.split(",").map(Number);
       const d=(c+0.5-px)**2+(r+0.5-py)**2; if(d>CONFIG.viewShard) return;
-      list.push({x:c+0.5,y:r+0.5,img:sprSmall,scale:0.52,float:0.42,alpha:pulse,d}); });
+      if(relicLevel) list.push({x:c+0.5,y:r+0.5,img:sprRelic,scale:0.86,float:0.30,alpha:1,d});
+      else list.push({x:c+0.5,y:r+0.5,img:sprSmall,scale:0.52,float:0.42,alpha:pulse,d}); });
     // 陷阱尖刺：rise=0 完全隐形；靠近时从地面裁剪着弹出
     traps.forEach(t=>{
       if(t.rise<=0.02) return;
@@ -1876,8 +2681,14 @@ function render(){
       const rel=Math.abs(Math.atan2(Math.sin(m.ang-toPlayer),Math.cos(m.ang-toPlayer)));
       const face = rel<1.05 ? "front" : rel>2.1 ? "back" : "side";
       const set = now<m.stunUntil ? sprMonStun : sprMon;
+      const isStatue = m.style==="statue";
+      // 石化雕像：被直视（冻结）时泛冷灰石光，解除锁定逼近时透出猩红杀意
+      let tint = null;
+      if(isStatue){
+        tint = (m.gazed||now<m.stunUntil) ? "rgba(120,150,170," : "rgba(170,35,28,";
+      }
       list.push({x:m.x,y:m.y,img:set[face],
-        scale:inBeam?0.92:0.85,float:0,alpha:1,d}); });
+        scale:isStatue?(inBeam?1.06:0.96):(inBeam?0.92:0.85),float:0,alpha:1,tint,d}); });
   }
   list.sort((a,b)=>b.d-a.d);
 
@@ -1889,7 +2700,7 @@ function render(){
     const screenX=Math.floor((W/2)*(1+tx/ty));
     const h=Math.abs(Math.floor((H/ty)*s.scale));
     if(h<2) continue;
-    const groundY=H/2 + H/(2*ty) + eyeShift;
+    const groundY=H/2 + eyeH*H/ty + eyeShift;
     const y0=Math.floor(groundY - h - (s.float||0)*h);
     const x0=Math.floor(screenX-h/2);
     // 从地面长出：只画地面线以上的部分，尖刺尖端先钻出，随 rise 逐段升起
@@ -1925,8 +2736,8 @@ function render(){
       const screenX=Math.floor((W/2)*(1+tx/ty));
       if(screenX<0 || screenX>=W || ty>=zbuf[screenX]) continue;
       const flick=0.86+0.14*Math.sin(now/170+l.phase);
-      const ly=H/2+eyeShift-H*0.17/ty;
-      const rad=clamp(H*0.5/ty,20,230);
+      const ly=H/2+eyeShift+(eyeH-0.67)*H/ty;   // 烛焰仍在世界高度 0.67，随视点重投影
+      const rad=clamp(H*0.36/ty,14,170);
       const a=(0.17+0.11*flick)*clamp(1-ty/11,0,1);
       const g=ctx.createRadialGradient(screenX,ly,1,screenX,ly,rad);
       if(inLobby){
@@ -1956,7 +2767,7 @@ function render(){
           const pulse=0.78+0.22*Math.sin(now/640);
           const strength=(door.open?CONFIG.doorGlowOpen:CONFIG.doorGlowClosed)*pulse*clamp(1-ty/14,0,1);
           const rad=clamp(H*0.82/ty,44,400);
-          const cy=H/2+eyeShift-H*0.06/ty;
+          const cy=H/2+eyeShift+(eyeH-0.56)*H/ty;
           ctx.save(); ctx.globalCompositeOperation="lighter";
           const g=ctx.createRadialGradient(screenX,cy,1,screenX,cy,rad);
           g.addColorStop(0,"rgba(255,58,72,"+(0.24*strength).toFixed(3)+")");
@@ -1964,7 +2775,7 @@ function render(){
           g.addColorStop(1,"rgba(90,0,12,0)");
           ctx.fillStyle=g; ctx.fillRect(screenX-rad,cy-rad,rad*2,rad*2);
           // 地面光池：压扁的椭圆，顺着走廊向外漫开
-          const gy=H/2+eyeShift+H/(2*ty);
+          const gy=H/2+eyeShift+eyeH*H/ty;
           ctx.translate(screenX,gy); ctx.scale(1,0.38);
           const g2=ctx.createRadialGradient(0,0,2,0,0,rad*0.95);
           g2.addColorStop(0,"rgba(255,40,56,"+(0.20*strength).toFixed(3)+")");
@@ -2042,6 +2853,12 @@ function render(){
     ctx.fillRect(d.x+Math.sin(now/700+d.ph)*5, d.y, d.s, d.s);
   }
   ctx.restore();
+
+  // 关卡整体压暗：只压 3D 场景，不压 HUD/小地图/躲藏视野
+  if(!inLobby && CONFIG.levelDarkness>0){
+    ctx.fillStyle="rgba(0,0,0,"+CONFIG.levelDarkness+")";
+    ctx.fillRect(0,0,W,H);
+  }
 
   // 画框注视进度条：屏幕顶部中央，越接近 3 秒越红、越醒目
   if(state==="playing" && stareTarget && stareTarget.stare>0){
@@ -2152,6 +2969,9 @@ function hide(id){ document.getElementById(id).classList.add("hidden"); }
 function updateHUD(){
   document.getElementById("hScore").textContent = score;
   document.getElementById("hLevel").textContent = inLobby?"大堂":level+"/"+THEMES.length;
+  const relicLevel = !inLobby && level===3 && THEMES[level-1].ability==="gaze";
+  const shardLab = document.getElementById("hShardLab");
+  if(shardLab) shardLab.textContent = relicLevel?"圣物":"碎片";
   document.getElementById("hShard").textContent = inLobby?"—":collected+"/"+totalShards;
   const hpf=document.getElementById("hpFill"), hpt=document.getElementById("hpText");
   if(hpf){
@@ -2189,16 +3009,9 @@ function updatePoseHUD(){
     else dl.textContent="互动";
   }
 }
-function showLevelIntro(){
-  const th=THEMES[level-1];
-  document.getElementById("lvTag").textContent=th.tag;
-  document.getElementById("lvName").textContent=th.name;
-  document.getElementById("lvDesc").textContent=th.desc;
-  show("ovLevel"); state="level";
-}
 function startGame(){
   initAudio(); level=1; score=0; scoreAtLevelStart=0; lives=1; maxCombo=0; unlockedLevel=1;
-  enterLobby();
+  hide("ovTitle"); enterLobby(); lockPointer();
 }
 function nextLevel(){ hide("ovLevel"); state="playing"; lastT=performance.now(); lockPointer(); }
 let lastPauseToggle = 0;
@@ -2234,14 +3047,16 @@ function loop(t){
       m.breathT -= dt;
       if(m.breathT<=0){ m.breathT=CONFIG.breathStep+Math.random()*0.5; if(now>=m.stunUntil) breath(m); }
     });
-    // 抓捕（躲藏时免疫）：扣满 100 血直接死亡
+    // 抓捕（躲藏时免疫；被直视的石像冻结时无害）：扣满 100 血直接死亡
     if(!hiding){
       for(const m of monsters){
         if(now<m.stunUntil || now<invulnUntil) continue;
-        if(Math.hypot(m.x-player.x, m.y-player.y)<CONFIG.catchDist){ hurt(CONFIG.catchDamage, "被抓住！"); break; }
+        if(m.style==="statue" && m.gazed) continue;  // SCP-173：盯着它时它无法行动
+        const catchR = m.style==="statue" ? CONFIG.statueCatchDist : CONFIG.catchDist;
+        if(Math.hypot(m.x-player.x, m.y-player.y)<catchR){ hurt(CONFIG.catchDamage, "被抓住！"); break; }
       }
     }
-    monsters.forEach(m=>{ if(now>=m.stunUntil) near=Math.min(near,Math.hypot(m.x-player.x,m.y-player.y)); });
+    monsters.forEach(m=>{ if(now>=m.stunUntil && !(m.style==="statue"&&m.gazed)) near=Math.min(near,Math.hypot(m.x-player.x,m.y-player.y)); });
     dangerLevel = near<6 ? clamp((6-near)/6,0,1) : 0;
     dangerPulse += dt*(2.2+dangerLevel*4);
     const pulse=0.5+0.5*Math.sin(dangerPulse);
@@ -2289,6 +3104,13 @@ document.addEventListener("pointerlockchange",()=>{
 document.addEventListener("mousemove",e=>{
   if(mouseLocked && (state==="playing"||state==="lobby")) mouseDX += (e.movementX||0);
 });
+// 原版《黑暗欺骗》的标志操作：鼠标中键瞬间 180° 回头
+document.addEventListener("mousedown",e=>{
+  if(e.button===1 && (state==="playing"||state==="lobby")){
+    e.preventDefault(); targetAng += Math.PI;
+  }
+});
+cv.addEventListener("auxclick",e=>{ if(e.button===1) e.preventDefault(); });
 document.querySelectorAll("#touch .pad button").forEach(b=>{
   const k=b.dataset.key;
   const on=e=>{ e.preventDefault(); keysDown.add(k); if(b.setPointerCapture) try{b.setPointerCapture(e.pointerId);}catch(_){} };
@@ -2318,7 +3140,9 @@ document.getElementById("soundBtn").addEventListener("click",()=>{
 });
 
 /* ============ 启动 ============ */
-enterLobby();               // 初始即进入可自由移动的血红大堂
+window.addEventListener("resize", resizeCanvas); // 窗口变化时重算全屏分辨率
+enterLobby();               // 先初始化大堂数据，作为标题背景
+state="title"; show("ovTitle"); // 打开时显示主界面，点击「踏入古堡」才进入大堂
 requestAnimationFrame(loop);
 </script>
 </body>
